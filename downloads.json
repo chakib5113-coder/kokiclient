@@ -1,0 +1,23 @@
+{
+  "product": "KOKI CLIENT",
+  "channel": "public-beta",
+  "latestVersion": "1.7.0",
+  "releaseDate": "2026-12-17",
+  "platforms": {
+    "windows": {
+      "releases": [
+        {
+          "version": "1.7.0",
+          "status": "preparing",
+          "url": null,
+          "file": "KOKI-Client-1.7.0-Windows-x64.zip",
+          "fileSize": "6.93 MB",
+          "sha256": "3fe75f6f3584f41ee618fae05ee6266810bc0b1ac903646334c6b7e4d9a53ba3",
+          "architecture": "x64",
+          "releaseDate": "2026-12-17",
+          "notes": "Windows ZIP setup package; not a standalone EXE."
+        }
+      ]
+    }
+  }
+}
