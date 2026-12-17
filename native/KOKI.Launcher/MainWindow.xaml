@@ -205,6 +205,189 @@
                     </Border>
                 </Grid>
 
+
+    private async void SearchMods_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _activeProfile is null)
+            return;
+
+        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        {
+            ModSearchStatus.Text = "اختر Fabric من محرك التشغيل أولاً للبحث عن مودات Fabric.";
+            return;
+        }
+
+        var query = ModSearchBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            ModSearchStatus.Text = "اكتب اسم المود الذي تريد البحث عنه.";
+            return;
+        }
+
+        SetBusy(true);
+        _modResults.Clear();
+        InstallModButton.IsEnabled = false;
+        ModSearchStatus.Text = $"يتم البحث عن مودات متوافقة مع Minecraft {GetSelectedVersion()}...";
+        try
+        {
+            var results = await ModrinthService.SearchFabricModsAsync(query, GetSelectedVersion());
+            foreach (var mod in results)
+                _modResults.Add(mod);
+
+            ModSearchStatus.Text = results.Count == 0
+                ? "لم نجد مودات متوافقة مع هذا الإصدار. جرّب اسمًا آخر أو إصدار Minecraft مختلفًا."
+                : $"وجدنا {results.Count} مودًا متوافقًا. اختر مودًا ثم اضغط تثبيت.";
+            WriteLog($"Modrinth search returned {results.Count} results for '{query}'.");
+        }
+        catch (Exception ex)
+        {
+            ModSearchStatus.Text = "تعذر البحث في Modrinth. تحقق من الإنترنت.";
+            WriteException("Modrinth search failed", ex);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshLogPreview();
+        }
+    }
+
+    private void ModsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ModsList.SelectedItem is not ModrinthProject project)
+        {
+            SelectedModTitle.Text = "لم تختر مودًا";
+            SelectedModDescription.Text = "اختر مودًا من القائمة لعرض تفاصيله.";
+            SelectedModDownloads.Text = "";
+            InstallModButton.IsEnabled = false;
+            return;
+        }
+
+        SelectedModTitle.Text = project.Title;
+        SelectedModDescription.Text = project.Description;
+        SelectedModDownloads.Text = $"{project.Downloads:N0} تحميل · Modrinth";
+        InstallModButton.IsEnabled =
+            !_busy && _activeProfile is not null &&
+            string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async void InstallMod_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _activeProfile is null || ModsList.SelectedItem is not ModrinthProject project)
+            return;
+
+        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        {
+            ModSearchStatus.Text = "ثبّت المودات في ملف شخصي يستخدم Fabric فقط.";
+            return;
+        }
+
+        SetBusy(true);
+        InstallModButton.IsEnabled = false;
+        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+        var progress = new Progress<string>(message =>
+        {
+            ProgressMessage.Text = message;
+            ModSearchStatus.Text = message;
+        });
+
+        try
+        {
+            var installedPath = await ModrinthService.InstallLatestCompatibleAsync(
+                project, GetSelectedVersion(), modsDirectory, progress);
+            StatusText.Text = $"تم تثبيت {project.Title}.";
+            ModSearchStatus.Text = $"تم التثبيت: {Path.GetFileName(installedPath)}";
+            WriteLog($"Installed Modrinth project {project.ProjectId} into {_activeProfile.Name}.");
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "تعذر تثبيت المود.";
+            ModSearchStatus.Text = ex.Message;
+            WriteException($"Modrinth install failed for {project.ProjectId}", ex);
+            MessageBox.Show(
+                "تعذر تثبيت المود. لم نحتفظ بالملف إذا فشل التحقق من بصمة SHA-512.\n\n" + ex.Message,
+                "KOKI CLIENT — Modrinth",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetBusy(false);
+            ModsList_SelectionChanged(ModsList, new SelectionChangedEventArgs(
+                Selector.SelectionChangedEvent, new List<object>(), new List<object>()));
+            RefreshLogPreview();
+        }
+    }
+
+    private void OpenModsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProfile is null)
+            return;
+
+        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+        Directory.CreateDirectory(modsDirectory);
+        OpenInExplorer(modsDirectory);
+    }
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,18">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="مكتبة المودات" FontSize="16" FontWeight="Bold" />
+                                <TextBlock Text="ابحث وثبّت مودات Fabric المتوافقة مع إصدار ملف اللعب الحالي من Modrinth." FontSize="10" Foreground="{StaticResource KokiMuted}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" Background="#FF211A15" BorderBrush="#FF563018" BorderThickness="1" CornerRadius="16" Padding="10,6">
+                                <TextBlock Text="MODRINTH · FABRIC" Foreground="{StaticResource KokiOrange}" FontSize="9" FontWeight="Bold" />
+                            </Border>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="220" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="104" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ModSearchBox" Grid.Column="0" Style="{StaticResource Input}" Text="Sodium" />
+                                    <Button x:Name="ModSearchButton" Grid.Column="1" Content="بحث عن مودات" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="SearchMods_Click" />
+                                </Grid>
+                                <ListBox x:Name="ModsList" Height="214" Background="#FF101014" Foreground="{StaticResource KokiText}" BorderBrush="#FF2E2D32" BorderThickness="1" SelectionChanged="ModsList_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="10,8" BorderBrush="#FF28272C" BorderThickness="0,0,0,1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="74" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" />
+                                                        <TextBlock Text="{Binding Description}" Foreground="{StaticResource KokiMuted}" FontSize="9" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Downloads, StringFormat={}{0:N0} تحميل}" Foreground="{StaticResource KokiOrange}" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock x:Name="ModSearchStatus" Text="ابحث عن مودات متوافقة مع إصدار Minecraft المحدد." FontSize="9" Foreground="{StaticResource KokiMuted}" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Background="#FF101014" BorderBrush="#FF2E2D32" BorderThickness="1" CornerRadius="12" Padding="14" Margin="12,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="المود المحدد" FontSize="10" Foreground="{StaticResource KokiMuted}" />
+                                    <TextBlock x:Name="SelectedModTitle" Text="لم تختر مودًا" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,7,0,5" />
+                                    <TextBlock x:Name="SelectedModDescription" Text="اختر مودًا من القائمة لعرض تفاصيله." FontSize="9" Foreground="{StaticResource KokiMuted}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="SelectedModDownloads" Text="" FontSize="9" Foreground="{StaticResource KokiOrange}" Margin="0,8,0,0" />
+                                    <Button x:Name="InstallModButton" Content="↓  تثبيت المود" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0" IsEnabled="False" Click="InstallMod_Click" />
+                                    <Button Content="فتح مجلد Mods" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="OpenModsFolder_Click" />
+                                    <TextBlock Text="يتم التحقق من SHA-512 قبل حفظ الملف." FontSize="8" Foreground="{StaticResource KokiMuted}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource Card}" Margin="0,0,0,18">
                     <StackPanel>
                         <Grid>
