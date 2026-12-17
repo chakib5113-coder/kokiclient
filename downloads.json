@@ -8,9 +8,9 @@
       "releases": [
         {
           "version": "1.7.0",
-          "status": "preparing",
-          "url": "/kokiclient/downloads/KOKI-Client-1.7.0-Windows-x64.zip",
-          "file": "KOKI-Client-1.7.0-Windows-x64.zip",
+          "status": "released",
+          "url": "/kokiclient/downloads/KOKI-Client-1.7.0-Windows-x64%20(1).zip",
+          "file": "KOKI-Client-1.7.0-Windows-x64 (1).zip",
           "fileSize": "6.93 MB",
           "sha256": "3fe75f6f3584f41ee618fae05ee6266810bc0b1ac903646334c6b7e4d9a53ba3",
           "architecture": "x64",
