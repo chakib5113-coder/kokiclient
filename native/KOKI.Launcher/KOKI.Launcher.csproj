@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>KOKI.Launcher</AssemblyName>
+    <RootNamespace>KOKI.Launcher</RootNamespace>
+    <Version>2.0.0-preview.1</Version>
+    <Product>KOKI CLIENT</Product>
+    <Description>Native Windows Minecraft launcher by KOKI.</Description>
+    <Company>KOKI CLIENT</Company>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CmlLib.Core" Version="4.0.4" />
+    <PackageReference Include="CmlLib.Core.Auth.Microsoft" Version="3.5.2" />
+  </ItemGroup>
+</Project>
