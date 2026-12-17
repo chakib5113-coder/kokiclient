@@ -1,0 +1,44 @@
+name: Build KOKI Native Windows Preview
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "native/**"
+      - ".github/workflows/native-windows-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore .\native\KOKI.Launcher\KOKI.Launcher.csproj
+      - name: Build
+        run: dotnet build .\native\KOKI.Launcher\KOKI.Launcher.csproj --configuration Release --no-restore
+      - name: Publish self-contained Windows x64 preview
+        run: >-
+          dotnet publish .\native\KOKI.Launcher\KOKI.Launcher.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          --output .\native\publish
+      - name: Upload internal QA artifact (unsigned — do not distribute publicly)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KOKI-Native-Windows-x64-INTERNAL-UNSIGNED
+          path: native/publish/**
+          if-no-files-found: error
+          retention-days: 7
