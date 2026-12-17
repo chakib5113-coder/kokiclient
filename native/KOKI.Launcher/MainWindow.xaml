@@ -2,453 +2,869 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:KOKI.Launcher"
-        Title="KOKI CLIENT" Width="1380" Height="900"
-        MinWidth="1120" MinHeight="760"
+        Title="KOKI CLIENT" Width="1500" Height="940"
+        MinWidth="1180" MinHeight="760"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource KokiBackground}"
+        Background="#FF0B0D11"
         Foreground="{DynamicResource KokiText}"
         FontFamily="Segoe UI"
-        FlowDirection="RightToLeft">
+        FlowDirection="LeftToRight">
     <Window.Resources>
+        <SolidColorBrush x:Key="Surface" Color="#FF101318"/>
+        <SolidColorBrush x:Key="SurfaceRaised" Color="#FF151920"/>
+        <SolidColorBrush x:Key="SurfaceHover" Color="#FF1C222B"/>
+        <SolidColorBrush x:Key="Stroke" Color="#FF292F39"/>
+        <SolidColorBrush x:Key="Muted" Color="#FF929AA7"/>
+
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource KokiPanel}" />
-            <Setter Property="BorderBrush" Value="#FF302F36" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Padding" Value="18" />
+            <Setter Property="Background" Value="{StaticResource Surface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="13"/>
+            <Setter Property="Padding" Value="16"/>
         </Style>
+
         <Style x:Key="Field" TargetType="ComboBox">
-            <Setter Property="Height" Value="42" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="Background" Value="#FF232329" />
-            <Setter Property="Foreground" Value="#FFF7F3ED" />
-            <Setter Property="BorderBrush" Value="#FF3A3940" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Background" Value="#FF171C23"/>
+            <Setter Property="Foreground" Value="#FFF5F6F8"/>
+            <Setter Property="BorderBrush" Value="#FF343B47"/>
+            <Setter Property="FontSize" Value="12"/>
         </Style>
+
         <Style x:Key="Input" TargetType="TextBox">
-            <Setter Property="Height" Value="42" />
-            <Setter Property="Padding" Value="12,9" />
-            <Setter Property="Background" Value="#FF232329" />
-            <Setter Property="Foreground" Value="#FFF7F3ED" />
-            <Setter Property="BorderBrush" Value="#FF3A3940" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Background" Value="#FF171C23"/>
+            <Setter Property="Foreground" Value="#FFF5F6F8"/>
+            <Setter Property="BorderBrush" Value="#FF343B47"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource KokiOrange}"/>
         </Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Padding" Value="22,12" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource KokiText}" />
-            <Setter Property="Background" Value="#FF1A1A20" />
-            <Setter Property="BorderBrush" Value="#FF323139" />
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFF8F8F8"/>
+            <Setter Property="Background" Value="#FF202630"/>
+            <Setter Property="BorderBrush" Value="#FF343B47"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="15,9"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#FF2B3441"/>
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource KokiOrange}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.38"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="{DynamicResource KokiOrange}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource KokiOrange}"/>
+            <Setter Property="Foreground" Value="#FF17100A"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="25,13"/>
+        </Style>
+
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Width" Value="70"/>
+            <Setter Property="Height" Value="68"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FF8B929E"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="NavBorder" Background="{TemplateBinding Background}" CornerRadius="10" Margin="4,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NavBorder" Property="Background" Value="#FF1C222B"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="NavBorder" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TabControl}">
+                        <Grid ClipToBounds="True" KeyboardNavigation.TabNavigation="Local">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="{TemplateBinding Padding}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="ListBox">
-            <Setter Property="Background" Value="#FF101014" />
-            <Setter Property="Foreground" Value="{DynamicResource KokiText}" />
-            <Setter Property="BorderBrush" Value="#FF302F36" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource KokiText}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="9" Padding="2" Margin="2">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource KokiOrange}"/>
+                                <Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#FF201912"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#FF1C222B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <Grid Background="#FF0B0D11">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="78"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="72" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="66"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="#FF111115" BorderBrush="#FF28272C" BorderThickness="0,0,0,1">
-            <Grid Margin="26,0">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="LeftToRight">
-                    <Grid Width="40" Height="40">
-                        <Ellipse Fill="#FFFF9A42" />
-                        <Ellipse Fill="#FF5E2B14" Width="7" Height="7" Margin="8,9,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                        <Ellipse Fill="#FF5E2B14" Width="7" Height="7" Margin="0,9,8,0" HorizontalAlignment="Right" VerticalAlignment="Top" />
-                        <Ellipse Fill="#FF5E2B14" Width="7" Height="7" Margin="0,0,0,8" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+        <!-- KOKI navigation rail: original cookie mark, no competitor branding -->
+        <Border Grid.Column="0" Grid.RowSpan="2" Background="#FF090B0E" BorderBrush="#FF252B34" BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Margin="0,13,0,17" HorizontalAlignment="Center">
+                    <Grid Width="42" Height="42">
+                        <Ellipse Fill="#FFFF8A28"/>
+                        <Ellipse Fill="#FF743414" Width="6" Height="6" Margin="8,9,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                        <Ellipse Fill="#FF743414" Width="6" Height="6" Margin="0,9,8,0" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <Ellipse Fill="#FF743414" Width="6" Height="6" Margin="0,0,0,8" HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+                        <Ellipse Fill="#FF090B0E" Width="10" Height="10" Margin="0,0,-2,-1" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
                     </Grid>
-                    <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="KOKI CLIENT" FontSize="19" FontWeight="Black" />
-                        <TextBlock Text="3.0 ULTRA · PLAY YOUR WAY" FontSize="9" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold" />
-                    </StackPanel>
+                    <TextBlock Text="KOKI" FontSize="9" FontWeight="Black" Foreground="#FFF5F6F8" HorizontalAlignment="Center" Margin="0,5,0,0"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" FlowDirection="LeftToRight">
-                    <Border Background="#FF202026" CornerRadius="18" Padding="12,7" Margin="0,0,14,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" Fill="#FF53CA8C" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock Text="WINDOWS x64" FontSize="10" Foreground="{DynamicResource KokiMuted}" />
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,15">
+                    <Button x:Name="SettingsNavButton" Style="{StaticResource NavButton}" Tag="7" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="⚙" FontSize="21" HorizontalAlignment="Center"/>
+                            <TextBlock Text="SETTINGS" FontSize="8" Margin="0,4,0,0"/>
                         </StackPanel>
+                    </Button>
+                    <TextBlock Text="3.1.0" FontSize="8" Foreground="#FF69717D" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <StackPanel Margin="0,0,0,0">
+                    <Button x:Name="PlayNavButton" Style="{StaticResource NavButton}" Tag="0" Click="Navigate_Click" Background="#FF1E232C" Foreground="#FFFFFFFF">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="▶" FontSize="20" HorizontalAlignment="Center"/>
+                            <TextBlock Text="PLAY" FontSize="8" Margin="0,4,0,0" FontWeight="Bold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ProfilesNavButton" Style="{StaticResource NavButton}" Tag="1" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="▦" FontSize="21" HorizontalAlignment="Center"/>
+                            <TextBlock Text="PROFILES" FontSize="8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ExploreNavButton" Style="{StaticResource NavButton}" Tag="2" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="⌕" FontSize="25" HorizontalAlignment="Center"/>
+                            <TextBlock Text="EXPLORE" FontSize="8" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ChatNavButton" Style="{StaticResource NavButton}" Tag="3" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="☏" FontSize="22" HorizontalAlignment="Center"/>
+                            <TextBlock Text="CHAT" FontSize="8" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="LooksNavButton" Style="{StaticResource NavButton}" Tag="4" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="♙" FontSize="23" HorizontalAlignment="Center"/>
+                            <TextBlock Text="LOOKS" FontSize="8" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ServersNavButton" Style="{StaticResource NavButton}" Tag="5" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="◇" FontSize="23" HorizontalAlignment="Center"/>
+                            <TextBlock Text="SERVERS" FontSize="8" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="StoreNavButton" Style="{StaticResource NavButton}" Tag="6" Click="Navigate_Click">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="▣" FontSize="21" HorizontalAlignment="Center"/>
+                            <TextBlock Text="STORE" FontSize="8" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Compact top bar -->
+        <Border Grid.Column="1" Grid.Row="0" Background="#FF0E1116" BorderBrush="#FF252B34" BorderThickness="0,0,0,1">
+            <Grid Margin="22,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <TextBlock Text="KOKI CLIENT" FontSize="19" FontWeight="Black" Foreground="#FFF4F5F7"/>
+                    <TextBlock Text=" / YOUR MINECRAFT SPACE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource KokiOrange}" VerticalAlignment="Center" Margin="10,3,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" FlowDirection="LeftToRight">
+                    <Border Background="#FF171C23" BorderBrush="#FF303844" BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,9,0">
+                        <TextBlock Text="●  WINDOWS x64" FontSize="9" Foreground="#FFB2BAC5"/>
                     </Border>
-                    <TextBlock x:Name="HeaderAccountText" Text="غير مسجّل" Foreground="{DynamicResource KokiMuted}" FontSize="11" VerticalAlignment="Center" />
+                    <Button Content="♙  الحساب" Style="{StaticResource ActionButton}" Padding="13,8" Click="LoginButton_Click" Margin="0,0,8,0"/>
+                    <Border Background="#FF171C23" BorderBrush="#FF303844" BorderThickness="1" CornerRadius="9" Padding="12,8">
+                        <TextBlock x:Name="HeaderAccountText" Text="غير مسجّل" FontSize="10" Foreground="#FFE9EBEF" VerticalAlignment="Center"/>
+                    </Border>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <TabControl Grid.Row="1" Margin="18" Background="{DynamicResource KokiBackground}" BorderBrush="#FF302F36">
-            <TabItem Header="الرئيسية">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="20">
-                        <Grid Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="KOKI / GAME CENTER" Foreground="{DynamicResource KokiOrange}" FontSize="10" FontWeight="Bold" />
-                                <TextBlock Text="جهّز لعبتك. واضغط انطلق." FontSize="29" FontWeight="Black" Margin="0,4,0,0" />
-                                <TextBlock Text="ملفات منفصلة، إصدارات أصلية، Fabric، وسكنك الحقيقي في مساحة واحدة." Foreground="{DynamicResource KokiMuted}" FontSize="12" Margin="0,4,0,0" />
-                            </StackPanel>
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Center" Background="#FF1D1D22" BorderBrush="#FF34333A" BorderThickness="1" CornerRadius="10" Padding="12,8">
-                                <TextBlock x:Name="SystemInfoText" Text="Windows x64 · RAM" Foreground="{DynamicResource KokiMuted}" FontSize="10" />
-                            </Border>
-                        </Grid>
+        <TabControl x:Name="MainNavTabControl" Grid.Column="1" Grid.Row="1" Margin="0" Background="#FF0B0D11" SelectedIndex="0">
+            <!-- PLAY -->
+            <TabItem Header="Play">
+                <Grid FlowDirection="LeftToRight" Margin="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="276"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="110"/>
+                    </Grid.RowDefinitions>
 
-                        <Border CornerRadius="22" Padding="24" Margin="0,0,0,16" BorderBrush="#FF65391F" BorderThickness="1">
-                            <Border.Background>
+                    <Border Grid.Column="0" Grid.Row="0" Grid.RowSpan="2" CornerRadius="15" BorderBrush="#FF34303D" BorderThickness="1" ClipToBounds="True" Margin="0,0,12,0">
+                        <Grid>
+                            <Grid.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#FF3A210F" Offset="0" />
-                                    <GradientStop Color="#FF1C1718" Offset="0.55" />
-                                    <GradientStop Color="#FF15151A" Offset="1" />
+                                    <GradientStop Color="#FF1A0D23" Offset="0"/>
+                                    <GradientStop Color="#FF211522" Offset="0.40"/>
+                                    <GradientStop Color="#FF15191D" Offset="0.72"/>
+                                    <GradientStop Color="#FF080B0E" Offset="1"/>
                                 </LinearGradientBrush>
-                            </Border.Background>
+                            </Grid.Background>
+                            <Canvas IsHitTestVisible="False" Opacity="0.32">
+                                <Ellipse Width="260" Height="260" Fill="#FF5C2B70" Canvas.Left="80" Canvas.Top="55"/>
+                                <Ellipse Width="180" Height="180" Fill="#FFB45E1C" Canvas.Right="120" Canvas.Top="130"/>
+                                <Rectangle Width="1500" Height="1" Fill="#55FFFFFF" Canvas.Left="0" Canvas.Bottom="120"/>
+                            </Canvas>
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="220" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="WELCOME TO KOKI 3.0" Foreground="{DynamicResource KokiOrange}" FontSize="10" FontWeight="Bold" />
-                                    <TextBlock Text="العب بطريقتك." FontSize="38" FontWeight="Black" Margin="0,8,0,2" />
-                                    <TextBlock Text="لانشر أصلي لويندوز، مبني بـ C# و .NET، وليس صفحة ويب شكلية." Foreground="#FFD7CBBF" FontSize="13" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-                                        <Button x:Name="LoginButton" Content="تسجيل دخول Microsoft" Style="{StaticResource PrimaryButton}" Click="LoginButton_Click" />
-                                        <Button x:Name="PlayButton" Content="▶  العب الآن" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" IsEnabled="False" Click="PlayButton_Click" />
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="58"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="128"/>
+                                </Grid.RowDefinitions>
+                                <Grid Margin="22,13">
+                                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="KOKI GAME CENTER" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource KokiOrange}"/>
+                                        <TextBlock Text="جاهز للمغامرة؟" FontSize="16" FontWeight="Bold" Foreground="#FFF7F7F8" Margin="0,3,0,0"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <ComboBox x:Name="SavedAccountsCombo" Width="230" Height="36" Background="#FF232329" Foreground="#FFF7F3ED" BorderBrush="#FF3A3940" Padding="8,4" ToolTip="حسابات Microsoft المحفوظة" />
-                                        <Button x:Name="LoginSavedButton" Content="استخدام حساب محفوظ" Style="{StaticResource SecondaryButton}" Padding="12,7" FontSize="10" Margin="8,0,0,0" Click="LoginSavedButton_Click" IsEnabled="False" />
-                                    </StackPanel>
-                                    <TextBlock Text="تسجيل الدخول الرسمي فقط. لا يوجد تجاوز لترخيص Minecraft أو وضع مكرك." Foreground="#FFBDAE9F" FontSize="9" Margin="0,9,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <Border Grid.Column="1" Background="#55131318" BorderBrush="#66FF9A42" BorderThickness="1" CornerRadius="18" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <StackPanel Width="174" HorizontalAlignment="Center">
-                                        <local:SkinViewer3D x:Name="SkinViewer" Width="150" Height="180" />
-                                        <TextBlock x:Name="SkinPlayerNameText" Text="KOKI PLAYER" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,5,0,0" />
-                                        <TextBlock x:Name="SkinVariantText" Text="سجّل الدخول لعرض سكنك" FontSize="9" Foreground="{DynamicResource KokiMuted}" HorizontalAlignment="Center" Margin="0,3,0,0" />
-                                        <Button x:Name="RefreshSkinButton" Content="تحديث السكن" Style="{StaticResource SecondaryButton}" Padding="10,6" FontSize="10" Margin="0,8,0,0" Click="RefreshSkin_Click" IsEnabled="False" />
-                                        <TextBlock Text="اسحب بالفأرة لتدوير الشخصية" FontSize="8" Foreground="#FF9B9290" HorizontalAlignment="Center" Margin="0,5,0,0" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </Border>
-
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.1*" />
-                                <ColumnDefinition Width="1.1*" />
-                                <ColumnDefinition Width="0.9*" />
-                                <ColumnDefinition Width="0.9*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,7,0">
-                                <StackPanel>
-                                    <TextBlock Text="ملف اللعب" FontSize="11" Foreground="{DynamicResource KokiMuted}" />
-                                    <ComboBox x:Name="ProfileCombo" Style="{StaticResource Field}" Margin="0,8,0,0" DisplayMemberPath="Name" SelectionChanged="ProfileCombo_SelectionChanged" />
-                                    <TextBlock x:Name="ProfilePathText" Text="مجلد اللعبة" FontSize="9" Foreground="{DynamicResource KokiMuted}" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0">
-                                <StackPanel>
-                                    <TextBlock Text="إصدار Minecraft" FontSize="11" Foreground="{DynamicResource KokiMuted}" />
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="42" />
-                                        </Grid.ColumnDefinitions>
-                                        <ComboBox x:Name="VersionCombo" Style="{StaticResource Field}" IsEditable="True" SelectionChanged="VersionCombo_SelectionChanged" />
-                                        <Button Grid.Column="1" Content="↻" ToolTip="تحديث الإصدارات الرسمية" Style="{StaticResource SecondaryButton}" Padding="0" Margin="6,0,0,0" Click="RefreshVersions_Click" />
-                                    </Grid>
-                                    <TextBlock Text="قائمة إصدارات Minecraft الرسمية." FontSize="9" Foreground="{DynamicResource KokiMuted}" Margin="0,8,0,0" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="2" Style="{StaticResource Card}" Margin="7,0">
-                                <StackPanel>
-                                    <TextBlock Text="محرك التشغيل" FontSize="11" Foreground="{DynamicResource KokiMuted}" />
-                                    <ComboBox x:Name="LoaderCombo" Style="{StaticResource Field}" Margin="0,8,0,0" SelectedIndex="0" SelectionChanged="LoaderCombo_SelectionChanged">
-                                        <ComboBoxItem Content="Vanilla" Tag="Vanilla" />
-                                        <ComboBoxItem Content="Fabric" Tag="Fabric" />
-                                    </ComboBox>
-                                    <TextBlock Text="Vanilla أو Fabric" FontSize="9" Foreground="{DynamicResource KokiMuted}" Margin="0,8,0,0" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="3" Style="{StaticResource Card}" Margin="7,0,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="ذاكرة RAM" FontSize="11" Foreground="{DynamicResource KokiMuted}" />
-                                    <ComboBox x:Name="RamCombo" Style="{StaticResource Field}" Margin="0,8,0,0" SelectionChanged="RamCombo_SelectionChanged">
-                                        <ComboBoxItem Content="2 GB" Tag="2048" />
-                                        <ComboBoxItem Content="3 GB" Tag="3072" />
-                                        <ComboBoxItem Content="4 GB" Tag="4096" />
-                                        <ComboBoxItem Content="6 GB" Tag="6144" />
-                                        <ComboBoxItem Content="8 GB" Tag="8192" />
-                                        <ComboBoxItem Content="10 GB" Tag="10240" />
-                                        <ComboBoxItem Content="12 GB" Tag="12288" />
-                                        <ComboBoxItem Content="16 GB" Tag="16384" />
-                                    </ComboBox>
-                                    <TextBlock x:Name="RamHintText" Text="يتم ضبطها حسب ذاكرة الجهاز." FontSize="9" Foreground="{DynamicResource KokiMuted}" Margin="0,8,0,0" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.05*" />
-                                <ColumnDefinition Width="1.2*" />
-                                <ColumnDefinition Width="1.2*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,7,0">
-                                <StackPanel>
-                                    <TextBlock Text="إدارة الملفات الشخصية" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock Text="ملف مستقل لكل مودات وعالم وإعدادات." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,3,0,10" />
-                                    <TextBox x:Name="NewProfileNameBox" Style="{StaticResource Input}" Text="PvP Profile" />
-                                    <Button Content="+ إنشاء ملف جديد" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="CreateProfile_Click" />
-                                    <Button Content="حذف الملف من القائمة" Style="{StaticResource SecondaryButton}" Margin="0,7,0,0" Click="DeleteProfile_Click" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0">
-                                <StackPanel>
-                                    <TextBlock Text="التثبيت والإصلاح" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock Text="تجهيز ملفات اللعبة الناقصة أو التالفة." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,3,0,12" />
-                                    <Button x:Name="InstallButton" Content="↓  تثبيت / إصلاح الملفات" Style="{StaticResource SecondaryButton}" Click="InstallButton_Click" />
-                                    <Button x:Name="RepairButton" Content="فحص الملفات" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="InstallButton_Click" />
-                                    <Button Content="فتح مجلد ملف اللعب" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="OpenGameFolder_Click" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="2" Style="{StaticResource Card}" Margin="7,0,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="حالة KOKI" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock x:Name="StatusText" Text="جاهز. حدّث قائمة الإصدارات للبدء." Foreground="{DynamicResource KokiMuted}" FontSize="10" Margin="0,8,0,12" TextWrapping="Wrap" />
-                                    <TextBlock x:Name="ProgressMessage" Text="بانتظار العملية." Foreground="{DynamicResource KokiMuted}" FontSize="9" TextWrapping="Wrap" />
-                                    <Grid Margin="0,9,0,0">
-                                        <ProgressBar x:Name="InstallProgress" Height="9" Minimum="0" Maximum="100" Value="0" Background="#FF2A2A30" Foreground="{DynamicResource KokiOrange}" />
-                                        <TextBlock x:Name="ProgressPercentText" Text="0%" Foreground="{DynamicResource KokiText}" FontSize="8" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="KOKI NATIVE · C# / WPF / .NET 10" Foreground="{DynamicResource KokiOrange}" FontSize="9" />
-                            <TextBlock Text="نسخة تطوير داخلية تحتاج اختبارات تشغيل فعلية" Foreground="#FF77717B" FontSize="9" HorizontalAlignment="Left" />
-                        </Grid>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem Header="المودات والحزم">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="20">
-                        <TextBlock Text="MODS / SHADERS / RESOURCE PACKS" Foreground="{DynamicResource KokiOrange}" FontSize="10" FontWeight="Bold" />
-                        <TextBlock Text="مكتبتك، تحت سيطرتك." FontSize="27" FontWeight="Black" Margin="0,4,0,3" />
-                        <TextBlock Text="ابحث عن الإضافات المتوافقة مع نسخة اللعبة المحددة، وثبّتها داخل الملف الحالي." Foreground="{DynamicResource KokiMuted}" FontSize="11" Margin="0,0,0,16" />
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,15">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <TextBlock Text="مكتبة Modrinth" FontSize="16" FontWeight="Bold" />
-                                        <TextBlock Text="أيقونات، مؤلفون، عدد تنزيلات، وتثبيت مع التحقق من SHA-512." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,3,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Text="MODRINTH API" FontSize="9" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="245" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <Grid Margin="0,0,0,10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="178" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="96" />
-                                            </Grid.ColumnDefinitions>
-                                            <ComboBox x:Name="ModProjectTypeCombo" Grid.Column="0" Height="42" Background="#FF232329" Foreground="#FFF7F3ED" BorderBrush="#FF3A3940" Padding="8,5" SelectedIndex="0">
-                                                <ComboBoxItem Content="مودات Fabric" Tag="mod" />
-                                                <ComboBoxItem Content="Shaders" Tag="shader" />
-                                                <ComboBoxItem Content="حزم الموارد" Tag="resourcepack" />
-                                            </ComboBox>
-                                            <TextBox x:Name="ModSearchBox" Grid.Column="1" Style="{StaticResource Input}" Text="Sodium" Margin="8,0" />
-                                            <Button x:Name="ModSearchButton" Grid.Column="2" Content="بحث" Style="{StaticResource SecondaryButton}" Click="SearchMods_Click" />
-                                        </Grid>
-                                        <ListBox x:Name="ModsList" Height="270" SelectionChanged="ModsList_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                            <ListBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Padding="10,8" BorderBrush="#FF28272C" BorderThickness="0,0,0,1">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="48" />
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="92" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <Border Width="40" Height="40" CornerRadius="8" Background="#FF24242A" ClipToBounds="True" VerticalAlignment="Center">
-                                                                <Image Source="{Binding IconUrl}" Stretch="UniformToFill" />
-                                                            </Border>
-                                                            <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" />
-                                                                <TextBlock Text="{Binding Description}" Foreground="{DynamicResource KokiMuted}" FontSize="9" TextTrimming="CharacterEllipsis" MaxWidth="600" />
-                                                                <TextBlock Text="{Binding Author}" Foreground="{DynamicResource KokiOrange}" FontSize="8" />
-                                                            </StackPanel>
-                                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left">
-                                                                <TextBlock Text="{Binding Downloads, StringFormat={}{0:N0}}" Foreground="{DynamicResource KokiOrange}" FontSize="10" />
-                                                                <TextBlock Text="تحميل" Foreground="{DynamicResource KokiMuted}" FontSize="8" />
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ListBox.ItemTemplate>
-                                        </ListBox>
-                                        <TextBlock x:Name="ModSearchStatus" Text="ابحث عن مود أو Shader أو حزمة موارد." FontSize="9" Foreground="{DynamicResource KokiMuted}" Margin="0,8,0,0" />
-                                    </StackPanel>
-                                    <Border Grid.Column="1" Background="#FF101014" BorderBrush="#FF302F36" BorderThickness="1" CornerRadius="12" Padding="14" Margin="12,0,0,0">
-                                        <StackPanel>
-                                            <TextBlock Text="تفاصيل المشروع" FontSize="10" Foreground="{DynamicResource KokiMuted}" />
-                                            <Image x:Name="SelectedModIcon" Width="76" Height="76" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,9,0,5" />
-                                            <TextBlock x:Name="SelectedModTitle" Text="لم تختر مشروعًا" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,7,0,5" />
-                                            <TextBlock x:Name="SelectedModDescription" Text="اختر مشروعًا من النتائج." FontSize="9" Foreground="{DynamicResource KokiMuted}" TextWrapping="Wrap" />
-                                            <TextBlock x:Name="SelectedModDownloads" Text="" FontSize="9" Foreground="{DynamicResource KokiOrange}" Margin="0,8,0,0" />
-                                            <Button x:Name="InstallModButton" Content="↓  تثبيت المحدد" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0" IsEnabled="False" Click="InstallMod_Click" />
-                                            <Button Content="فتح مجلد النوع المحدد" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="OpenModsFolder_Click" />
-                                            <TextBlock Text="ملفات التنزيل تُفحص ببصمة SHA-512 قبل تثبيتها." FontSize="8" Foreground="{DynamicResource KokiMuted}" TextWrapping="Wrap" Margin="0,12,0,0" />
-                                        </StackPanel>
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#AA10141B" BorderBrush="#66FFFFFF" BorderThickness="1" CornerRadius="18" Padding="10,6">
+                                        <TextBlock Text="●  AVATAR PREVIEW" Foreground="#FFE3E4EA" FontSize="8"/>
                                     </Border>
                                 </Grid>
+                                <Grid Grid.Row="1">
+                                    <Ellipse Width="410" Height="70" Fill="#55202020" VerticalAlignment="Bottom" Margin="0,0,0,7"/>
+                                    <local:SkinViewer3D x:Name="SkinViewer" Width="390" Height="465" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0">
+                                        <TextBlock x:Name="SkinPlayerNameText" Text="KOKI PLAYER" Foreground="#FFF7F7F7" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="SkinVariantText" Text="سجّل الدخول لعرض سكنك" Foreground="#FFB4B9C3" FontSize="9" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <Button x:Name="RefreshSkinButton" Content="⟳" ToolTip="تحديث السكن" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,18,0" Padding="10,7" IsEnabled="False" Click="RefreshSkin_Click"/>
+                                </Grid>
+                                <Border Grid.Row="2" Background="#DD0B0D11" BorderBrush="#33464C58" BorderThickness="0,1,0,0" Padding="18,12">
+                                    <Grid FlowDirection="RightToLeft">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="إصدار اللعبة" Foreground="#FFB3BAC4" FontSize="9"/>
+                                            <TextBlock x:Name="ProfilePathText" Text="ملف اللعب" Foreground="#FFF3F4F6" FontSize="9" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <ComboBox x:Name="ProfileCombo" Width="148" Height="34" Style="{StaticResource Field}" DisplayMemberPath="Name" SelectionChanged="ProfileCombo_SelectionChanged" Margin="0,0,8,0"/>
+                                                <ComboBox x:Name="VersionCombo" Width="130" Height="34" Style="{StaticResource Field}" IsEditable="True" SelectionChanged="VersionCombo_SelectionChanged"/>
+                                                <Button Content="↻" Style="{StaticResource ActionButton}" Padding="9,6" Margin="6,0,0,0" ToolTip="تحديث قائمة الإصدارات" Click="RefreshVersions_Click"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+                                            <ComboBox x:Name="LoaderCombo" Width="116" Height="34" Style="{StaticResource Field}" SelectedIndex="0" SelectionChanged="LoaderCombo_SelectionChanged">
+                                                <ComboBoxItem Content="Vanilla" Tag="Vanilla"/>
+                                                <ComboBoxItem Content="Fabric" Tag="Fabric"/>
+                                            </ComboBox>
+                                            <Button x:Name="PlayButton" Content="▶  PLAY" Width="188" Height="54" Style="{StaticResource PrimaryButton}" FontSize="17" Margin="0,8,0,0" IsEnabled="False" Click="PlayButton_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Grid.Row="0" Grid.RowSpan="2">
+                        <Border Style="{StaticResource Card}" Height="190" Margin="0,0,0,11">
+                            <StackPanel FlowDirection="RightToLeft">
+                                <TextBlock Text="الأصدقاء" FontSize="14" FontWeight="Bold" Foreground="#FFF2F3F5"/>
+                                <TextBlock Text="FRIENDS" FontSize="8" Foreground="{DynamicResource KokiOrange}" Margin="0,2,0,14"/>
+                                <Border Background="#FF0C0F14" CornerRadius="9" Padding="12" Height="104">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="♧" FontSize="24" Foreground="#FF606A78" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="قائمة الأصدقاء غير مرتبطة بعد" FontSize="10" Foreground="#FFADB4BF" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+                                        <TextBlock Text="لن نعرض أصدقاء وهميين." FontSize="8" Foreground="#FF68717D" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="مدير المودات المثبّتة" FontSize="16" FontWeight="Bold" />
-                                        <TextBlock Text="فعّل أو عطّل ملف JAR أو احذفه من مجلد هذا الملف فقط." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,3,0,0" />
-                                    </StackPanel>
-                                    <Button Content="↻ تحديث" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Padding="12,7" Click="RefreshInstalledMods_Click" />
-                                </Grid>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,11">
+                            <StackPanel FlowDirection="RightToLeft">
                                 <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="190" />
-                                    </Grid.ColumnDefinitions>
-                                    <ListBox x:Name="InstalledModsList" Grid.Column="0" Height="205" SelectionChanged="InstalledModsList_SelectionChanged" DisplayMemberPath="DisplayName" />
-                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                        <Button x:Name="ToggleInstalledModButton" Content="تعطيل / تفعيل" Style="{StaticResource SecondaryButton}" IsEnabled="False" Click="ToggleInstalledMod_Click" />
-                                        <Button x:Name="RemoveInstalledModButton" Content="حذف المود المحدد" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" IsEnabled="False" Click="RemoveInstalledMod_Click" />
-                                        <Button Content="فتح مجلد Mods" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="OpenModsFolder_Click" />
-                                        <TextBlock x:Name="InstalledModsStatus" Text="لا توجد ملفات Mods بعد." FontSize="9" Foreground="{DynamicResource KokiMuted}" TextWrapping="Wrap" Margin="0,12,0,0" />
-                                    </StackPanel>
+                                    <TextBlock Text="سيرفراتي" FontSize="14" FontWeight="Bold"/>
+                                    <Button Content="+ إضافة" Style="{StaticResource ActionButton}" Padding="9,5" FontSize="9" HorizontalAlignment="Left" Click="NavigateServers_Click"/>
                                 </Grid>
+                                <TextBlock Text="FAVORITE SERVERS" FontSize="8" Foreground="{DynamicResource KokiOrange}" Margin="0,2,0,8"/>
+                                <ListBox x:Name="HomeServersList" Height="180" SelectionChanged="HomeServersList_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#FF171C23" BorderBrush="#FF2B323D" BorderThickness="1" CornerRadius="8" Padding="9" Margin="1,3">
+                                                <Grid>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="Bold"/>
+                                                        <TextBlock Text="{Binding Address}" FontSize="8" Foreground="#FF9CA5B1" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="›" FontSize="22" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Button Content="نسخ عنوان السيرفر المحدد" Style="{StaticResource ActionButton}" FontSize="9" Margin="0,7,0,0" Click="CopyHomeServer_Click"/>
+                                <TextBlock Text="أضف سيرفراتك بنفسك من صفحة Servers." FontSize="8" Foreground="#FF77818E" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" MinHeight="132">
+                            <StackPanel FlowDirection="RightToLeft">
+                                <Grid>
+                                    <TextBlock Text="آخر الأخبار" FontSize="13" FontWeight="Bold"/>
+                                    <TextBlock Text="KOKI UPDATES" FontSize="8" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Border Background="#FF1B2029" CornerRadius="9" Padding="12" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="KOKI CLIENT 3.1" FontSize="9" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold"/>
+                                        <TextBlock Text="واجهة جديدة. تجربة لعب أفضل." FontSize="12" FontWeight="Bold" Margin="0,4,0,0"/>
+                                        <TextBlock Text="شاهد التحديثات البرمجية على GitHub." FontSize="8" Foreground="#FF9DA6B3" Margin="0,3,0,0"/>
+                                        <Button Content="سجل التحديثات ↗" Style="{StaticResource ActionButton}" Padding="10,6" HorizontalAlignment="Right" Margin="0,9,0,0" Click="OpenChangelog_Click"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                </ScrollViewer>
+
+                    <Border Grid.Column="0" Grid.Row="1" Visibility="Collapsed">
+                        <TextBlock x:Name="SystemInfoText"/>
+                    </Border>
+                </Grid>
             </TabItem>
 
-            <TabItem Header="الأداء">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="20">
-                        <TextBlock Text="KOKI PERFORMANCE LAB" Foreground="{DynamicResource KokiOrange}" FontSize="10" FontWeight="Bold" />
-                        <TextBlock Text="إعداد مضبوط، مو أرقام وهمية." FontSize="27" FontWeight="Black" Margin="0,4,0,3" />
-                        <TextBlock Text="نختار ذاكرة مناسبة للجهاز ونثبت مودات أداء متوافقة مع إصدار لعبتك." Foreground="{DynamicResource KokiMuted}" FontSize="11" Margin="0,0,0,16" />
+            <!-- PROFILES -->
+            <TabItem Header="Profiles">
+                <Grid FlowDirection="RightToLeft" Margin="25">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="PROFILES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource KokiOrange}"/>
+                            <TextBlock Text="ملفات اللعب الخاصة بك" FontSize="29" FontWeight="Black" Margin="0,4,0,0"/>
+                            <TextBlock Text="كل ملف له إصدار ومحرك ومودات ومجلد مستقل." Foreground="#FF98A1AE" FontSize="11" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Border Background="#FF141A22" BorderBrush="#FF303946" BorderThickness="1" CornerRadius="9" Width="330" HorizontalAlignment="Left" Padding="10,0">
+                            <TextBox x:Name="ProfileSearchBox" Background="Transparent" BorderThickness="0" Foreground="#FFF5F6F8" Height="40" VerticalContentAlignment="Center" TextChanged="ProfileSearchBox_TextChanged" ToolTip="ابحث في الملفات الشخصية"/>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,18,0,14">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="NewProfileNameBox" Width="220" Style="{StaticResource Input}" Text="PvP Profile"/>
+                            <Button Content="+ إنشاء ملف" Style="{StaticResource PrimaryButton}" Margin="9,0,0,0" Padding="18,8" Click="CreateProfile_Click"/>
+                            <Button Content="فتح الملف المحدد" Style="{StaticResource ActionButton}" Margin="9,0,0,0" Click="OpenSelectedProfile_Click"/>
+                        </StackPanel>
+                        <TextBlock Text="YOUR GAME PROFILES" FontSize="9" Foreground="#FF7F8997" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ListBox x:Name="ProfileCardsList" Grid.Row="2" SelectionChanged="ProfileCardsList_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="340" Height="164" Background="#FF151A22" BorderBrush="#FF2D3540" BorderThickness="1" CornerRadius="13" Padding="14" Margin="6">
+                                    <Grid FlowDirection="LeftToRight">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="42"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Border Width="42" Height="42" Background="#FF242A34" CornerRadius="9" Margin="0,0,12,0">
+                                                <TextBlock Text="▦" FontSize="23" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="#FFF5F6F8"/>
+                                                <TextBlock Text="{Binding Version}" FontSize="10" Foreground="#FFB0B8C4" Margin="0,4,0,0"/>
+                                                <TextBlock Text="{Binding Loader}" FontSize="8" Foreground="{DynamicResource KokiOrange}" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Grid Grid.Row="1">
+                                            <Button Content="فتح المجلد" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Padding="12,7" Click="OpenCardProfileFolder_Click"/>
+                                            <Button Content="الإعدادات" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" Padding="12,7" Click="OpenSelectedProfile_Click"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="3" Text="تظل عوالمك وملفاتك محفوظة حتى عند إزالة بطاقة ملف اللعب." FontSize="9" Foreground="#FF788290" Margin="0,12,0,0"/>
+                </Grid>
+            </TabItem>
 
-                        <Grid Margin="0,0,0,15">
+            <!-- EXPLORE -->
+            <TabItem Header="Explore">
+                <Grid FlowDirection="RightToLeft" Margin="22">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="220"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="EXPLORE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource KokiOrange}"/>
+                            <TextBlock Text="اكتشف محتوى Minecraft" FontSize="27" FontWeight="Black" Margin="0,4,0,0"/>
+                            <TextBlock Text="مودات، شيدرز، وحزم موارد متوافقة مع ملف اللعب الحالي." FontSize="10" Foreground="#FF98A1AE" Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <Border HorizontalAlignment="Left" Background="#FF141A22" BorderBrush="#FF303946" BorderThickness="1" CornerRadius="9" Padding="10,0" Width="390">
+                            <TextBox x:Name="ModSearchBox" Style="{StaticResource Input}" Background="Transparent" BorderThickness="0" Text="Sodium" ToolTip="Search Modrinth"/>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,16,0,14">
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="ModProjectTypeCombo" Width="175" Style="{StaticResource Field}" SelectedIndex="0">
+                                <ComboBoxItem Content="Mods · Fabric" Tag="mod"/>
+                                <ComboBoxItem Content="Resource Packs" Tag="resourcepack"/>
+                                <ComboBoxItem Content="Shaders" Tag="shader"/>
+                            </ComboBox>
+                            <Button x:Name="ModSearchButton" Content="بحث في Modrinth" Style="{StaticResource PrimaryButton}" Padding="18,8" Margin="8,0,0,0" Click="SearchMods_Click"/>
+                            <Button Content="CurseForge ↗" Style="{StaticResource ActionButton}" Margin="8,0,0,0" ToolTip="فتح موقع CurseForge. الربط المباشر يحتاج مفتاح API"/>
+                            <Border Background="#FF12251E" BorderBrush="#FF28533E" BorderThickness="1" CornerRadius="7" Padding="12,7" Margin="8,0,0,0">
+                                <TextBlock Text="✓  MODRINTH VERIFIED DOWNLOADS" Foreground="#FF8DD5A8" FontSize="8" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <TextBlock Text="المصدر" FontSize="9" Foreground="#FF8993A0" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Modrinth" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource KokiOrange}" VerticalAlignment="Center"/>
+                            <TextBlock Text="  /  CurseForge (خارجي)" FontSize="9" Foreground="#FF87909D" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="255"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <ListBox x:Name="ModsList" Height="350" SelectionChanged="ModsList_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="286" Height="104" Background="#FF151A22" BorderBrush="#FF2B333E" BorderThickness="1" CornerRadius="10" Padding="10" Margin="5">
+                                            <Grid FlowDirection="LeftToRight">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="49"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="42" Height="42" Background="#FF242A34" CornerRadius="8" VerticalAlignment="Top" ClipToBounds="True">
+                                                    <Image Source="{Binding IconUrl}" Stretch="UniformToFill"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="11" Foreground="#FFF5F6F8" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Description}" FontSize="8" Foreground="#FF929CA9" TextTrimming="CharacterEllipsis" MaxHeight="28" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                    <TextBlock Text="{Binding Author}" FontSize="8" Foreground="{DynamicResource KokiOrange}" Margin="0,4,0,0"/>
+                                                    <TextBlock Text="{Binding Downloads, StringFormat={}{0:N0} downloads}" FontSize="8" Foreground="#FF8993A0" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="ModSearchStatus" Text="ابحث في مكتبة Modrinth." FontSize="9" Foreground="#FF8E98A5" Margin="5,7,0,0"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="تفاصيل المشروع" FontSize="11" Foreground="#FF9BA5B1"/>
+                                <Image x:Name="SelectedModIcon" Width="68" Height="68" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,10,0,7"/>
+                                <TextBlock x:Name="SelectedModTitle" Text="اختر مشروعًا" FontSize="15" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="SelectedModDescription" Text="تظهر التفاصيل هنا." FontSize="9" Foreground="#FF9BA5B1" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="SelectedModDownloads" Text="" FontSize="8" Foreground="{DynamicResource KokiOrange}" Margin="0,8,0,0"/>
+                                <Button x:Name="InstallModButton" Content="↓  تثبيت المحدد" Style="{StaticResource PrimaryButton}" Margin="0,15,0,0" IsEnabled="False" Click="InstallMod_Click"/>
+                                <Button Content="فتح مجلد النوع" Style="{StaticResource ActionButton}" Margin="0,8,0,0" Click="OpenModsFolder_Click"/>
+                                <TextBlock Text="Data Packs وModpacks: قيد التطوير." FontSize="8" Foreground="#FF7E8996" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Margin="0,0,0,9">
+                                <StackPanel>
+                                    <TextBlock Text="مدير المحتوى المثبّت" FontSize="13" FontWeight="Bold"/>
+                                    <TextBlock Text="تفعيل أو تعطيل أو إزالة مودات هذا الملف فقط." FontSize="8" Foreground="#FF929CA9" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <Button Content="↻ تحديث" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Padding="10,5" Click="RefreshInstalledMods_Click"/>
+                            </Grid>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="175"/>
+                                </Grid.ColumnDefinitions>
+                                <ListBox x:Name="InstalledModsList" DisplayMemberPath="DisplayName" Height="120" SelectionChanged="InstalledModsList_SelectionChanged"/>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <Button x:Name="ToggleInstalledModButton" Content="تفعيل / تعطيل" Style="{StaticResource ActionButton}" IsEnabled="False" Click="ToggleInstalledMod_Click"/>
+                                    <Button x:Name="RemoveInstalledModButton" Content="حذف المحدد" Style="{StaticResource ActionButton}" Margin="0,6,0,0" IsEnabled="False" Click="RemoveInstalledMod_Click"/>
+                                    <TextBlock x:Name="InstalledModsStatus" Text="لا توجد مودات بعد." FontSize="8" Foreground="#FF929CA9" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- CHAT -->
+            <TabItem Header="Chat">
+                <Grid FlowDirection="RightToLeft" Margin="25">
+                    <Border Style="{StaticResource Card}" MaxWidth="780" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="KOKI COMMUNITY" FontSize="10" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="مكان مجتمع KOKI" FontSize="28" FontWeight="Black" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            <TextBlock Text="واجهة المحادثة المباشرة ستُربط بخادم Discord الخاص بالمجتمع بعد تجهيز رابط رسمي." TextWrapping="Wrap" TextAlignment="Center" Foreground="#FF9BA5B1" FontSize="11" Width="510" Margin="0,10,0,0"/>
+                            <Border Background="#FF1A2029" CornerRadius="9" Padding="15" Margin="0,18,0,0">
+                                <TextBlock Text="لا توجد محادثات وهمية أو اتصال غير حقيقي في هذه النسخة." Foreground="#FFCFD4DC" FontSize="10"/>
+                            </Border>
+                            <Button Content="مشروع KOKI على GitHub ↗" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" Click="OpenChangelog_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- LOOKS -->
+            <TabItem Header="Looks">
+                <Grid FlowDirection="LeftToRight" Margin="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="325"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0" FlowDirection="RightToLeft" Margin="0,0,20,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="KOKI LOOKS" FontSize="10" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold"/>
+                            <TextBlock Text="ستايل شخصيتك" FontSize="29" FontWeight="Black" Margin="0,5,0,0"/>
+                            <TextBlock Text="معاينة سكن Minecraft الحقيقي وتدويره بحرية." FontSize="10" Foreground="#FF9AA4B1" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,18">
+                            <Grid>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="✦" FontSize="35" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="مظهر KOKI" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                    <TextBlock Text="معاينة السكن متاحة. أزياء وكوسمتيكس وكابات قيد التطوير." FontSize="10" Foreground="#FF9AA4B1" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+                                    <Button Content="تحديث السكن من Microsoft" Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" Click="RefreshSkin_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="Cosmetics · قريبًا" Style="{StaticResource ActionButton}" IsEnabled="False" Margin="4"/>
+                            <Button Content="Outfits · قريبًا" Style="{StaticResource ActionButton}" IsEnabled="False" Margin="4"/>
+                            <Button Content="Skins" Style="{StaticResource ActionButton}" BorderBrush="{DynamicResource KokiOrange}" Margin="4"/>
+                            <Button Content="Capes · قريبًا" Style="{StaticResource ActionButton}" IsEnabled="False" Margin="4"/>
+                        </StackPanel>
+                    </Grid>
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="PREVIEW" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#FFE9EBEF"/>
+                            <local:SkinViewer3D x:Name="LooksSkinViewer" Grid.Row="1" Width="275" Height="500" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Row="2" HorizontalAlignment="Center">
+                                <TextBlock Text="اسحب للتدوير · عجلة الفأرة للتقريب" FontSize="8" Foreground="#FF929CA9" HorizontalAlignment="Center"/>
+                                <TextBlock Text="SKIN VIEWER 3D" FontSize="8" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- SERVERS -->
+            <TabItem Header="Servers">
+                <Grid FlowDirection="RightToLeft" Margin="25">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="YOUR SERVERS" FontSize="10" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold"/>
+                        <TextBlock Text="سيرفراتك المفضلة" FontSize="29" FontWeight="Black" Margin="0,5,0,0"/>
+                        <TextBlock Text="احفظ عناوين السيرفرات، انسخها بسرعة، واحتفظ بقائمتك محليًا." FontSize="10" Foreground="#FF9BA5B1" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,15">
+                        <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="120"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                <TextBlock Text="اسم السيرفر" FontSize="9" Foreground="#FF9AA4B1" Margin="0,0,0,5"/>
+                                <TextBox x:Name="ServerNameBox" Style="{StaticResource Input}" Text="My Minecraft Server"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="8,0">
+                                <TextBlock Text="العنوان IP أو النطاق" FontSize="9" Foreground="#FF9AA4B1" Margin="0,0,0,5"/>
+                                <TextBox x:Name="ServerAddressBox" Style="{StaticResource Input}" Text="play.example.net"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="+ حفظ السيرفر" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Margin="8,0,0,0" Padding="12,12" Click="AddServer_Click"/>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="220"/>
+                        </Grid.ColumnDefinitions>
+                        <ListBox x:Name="ServersPageList" Grid.Column="0" SelectionChanged="ServersPageList_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#FF151A22" BorderBrush="#FF2D3540" BorderThickness="1" CornerRadius="11" Padding="16" Margin="5">
+                                        <Grid>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14"/>
+                                                <TextBlock Text="{Binding Address}" FontSize="10" Foreground="#FF9CA6B2" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Text="◆" FontSize="18" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Grid.Column="1" Margin="15,0,0,0">
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="إدارة السيرفر" FontSize="14" FontWeight="Bold"/>
+                                    <Button Content="نسخ عنوان IP" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0" Click="CopyServerAddress_Click"/>
+                                    <Button Content="حذف من المفضلة" Style="{StaticResource ActionButton}" Margin="0,8,0,0" Click="RemoveServer_Click"/>
+                                    <TextBlock Text="KOKI لا تتصل بالسيرفر بدلًا عن اللعبة؛ انسخ العنوان ثم افتح Minecraft." FontSize="9" Foreground="#FF929CA9" TextWrapping="Wrap" Margin="0,13,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="ServerStatusText" Text="لا توجد سيرفرات محفوظة بعد." FontSize="9" Foreground="#FF929CA9" TextWrapping="Wrap" Margin="4,12,4,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- STORE -->
+            <TabItem Header="Store">
+                <Grid FlowDirection="RightToLeft" Margin="25">
+                    <Border Style="{StaticResource Card}" MaxWidth="760" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="KOKI STORE" FontSize="10" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="متجر KOKI" FontSize="28" FontWeight="Black" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            <TextBlock Text="هذه المساحة مخصصة للحزم والتصاميم الأصلية الخاصة بـ KOKI. المتجر غير مفعّل حاليًا ولا توجد عمليات شراء أو مدفوعات في هذه النسخة." TextWrapping="Wrap" TextAlignment="Center" Foreground="#FF9BA5B1" FontSize="11" Width="540" Margin="0,12,0,0"/>
+                            <Border Background="#FF1A2029" CornerRadius="9" Padding="15" Margin="0,18,0,0">
+                                <TextBlock Text="قريبًا · بدون بيع عناصر غير متاحة أو أزرار وهمية." Foreground="#FFCFD4DC" FontSize="10"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- SETTINGS -->
+            <TabItem Header="Settings">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel FlowDirection="RightToLeft" Margin="25">
+                        <TextBlock Text="KOKI CONTROL CENTER" FontSize="10" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold"/>
+                        <TextBlock Text="الإعدادات والأداء" FontSize="29" FontWeight="Black" Margin="0,5,0,16"/>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <TextBlock Text="مواصفات الجهاز المكتشفة" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock x:Name="PerformanceSystemText" Text="جارٍ فحص الجهاز..." FontSize="12" Foreground="{DynamicResource KokiMuted}" Margin="0,12,0,0" TextWrapping="Wrap" />
-                                    <TextBlock x:Name="RecommendedRamText" Text="الذاكرة الموصى بها: 4 GB" FontSize="13" Foreground="{DynamicResource KokiOrange}" FontWeight="Bold" Margin="0,12,0,0" />
-                                    <TextBlock Text="نوصي غالبًا بذاكرة 4 GB على جهاز 16 GB. تخصيص المزيد ليس دائمًا أسرع." FontSize="9" Foreground="{DynamicResource KokiMuted}" Margin="0,7,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="ذاكرة اللعبة RAM" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="اختر مقدار الذاكرة التي تخصصها لملف اللعب الحالي." FontSize="9" Foreground="#FF9BA5B1" Margin="0,4,0,12"/>
+                                    <ComboBox x:Name="RamCombo" Style="{StaticResource Field}" SelectionChanged="RamCombo_SelectionChanged">
+                                        <ComboBoxItem Content="2 GB" Tag="2048"/>
+                                        <ComboBoxItem Content="3 GB" Tag="3072"/>
+                                        <ComboBoxItem Content="4 GB" Tag="4096"/>
+                                        <ComboBoxItem Content="6 GB" Tag="6144"/>
+                                        <ComboBoxItem Content="8 GB" Tag="8192"/>
+                                        <ComboBoxItem Content="10 GB" Tag="10240"/>
+                                        <ComboBoxItem Content="12 GB" Tag="12288"/>
+                                        <ComboBoxItem Content="16 GB" Tag="16384"/>
+                                    </ComboBox>
+                                    <TextBlock x:Name="RamHintText" Text="سيظهر الاقتراح بعد فحص الجهاز." FontSize="9" Foreground="{DynamicResource KokiOrange}" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="PerformanceSystemText" Text="جارٍ فحص الجهاز..." FontSize="9" Foreground="#FF9BA5B1" Margin="0,12,0,0"/>
+                                    <TextBlock x:Name="RecommendedRamText" Text="الذاكرة الموصى بها" FontSize="10" Foreground="#FFE6E9EE" FontWeight="Bold" Margin="0,7,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="حزمة KOKI PvP Performance" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock Text="تثبت Fabric API وSodium وLithium وFerriteCore وEntity Culling وImmediatelyFast عند توفر إصدار متوافق." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,8,0,12" TextWrapping="Wrap" />
-                                    <Button x:Name="InstallPerformancePresetButton" Content="⚡ تثبيت حزمة الأداء لهذا الإصدار" Style="{StaticResource PrimaryButton}" Click="InstallPerformancePreset_Click" />
-                                    <TextBlock x:Name="PerformanceStatusText" Text="اختر إصدار Minecraft من الصفحة الرئيسية أولاً." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="حزمة الأداء" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="حزمة Fabric متوافقة حسب إصدار Minecraft المحدد، مع التحقق من الملفات." FontSize="9" Foreground="#FF9BA5B1" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                    <Button x:Name="InstallPerformancePresetButton" Content="⚡ تثبيت KOKI Performance" Style="{StaticResource PrimaryButton}" Click="InstallPerformancePreset_Click"/>
+                                    <TextBlock x:Name="PerformanceStatusText" Text="اختر إصدار Minecraft أولاً." FontSize="9" Foreground="#FF9BA5B1" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                    <TextBlock Text="لا نَعِد بأرقام FPS؛ الأداء يعتمد على الإعدادات والعالم والمودات." FontSize="8" Foreground="#FF7D8794" TextWrapping="Wrap" Margin="0,10,0,0"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
 
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,15">
-                            <StackPanel>
-                                <TextBlock Text="فحص الجهاز والمجلدات" FontSize="15" FontWeight="Bold" />
-                                <TextBlock Text="يفحص الذاكرة ومساحة القرص ومجلد ملف اللعب، ولا يحذف عوالمك أو ملفاتك." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,4,0,12" />
-                                <Button x:Name="RunDiagnosticsButton" Content="تشغيل الفحص الآن" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Click="RunDiagnostics_Click" />
-                                <TextBlock x:Name="DiagnosticText" Text="لم يبدأ الفحص بعد." Foreground="{DynamicResource KokiMuted}" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0" />
-                            </StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="المظهر والألوان" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="خصص هوية KOKI واحفظ اختياراتك." FontSize="9" Foreground="#FF9BA5B1" Margin="0,4,0,12"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                            <TextBlock Text="اللون" FontSize="9" Foreground="#FF9BA5B1" Margin="0,0,0,5"/>
+                                            <ComboBox x:Name="AccentCombo" Height="38" Background="#FF171C23" Foreground="#FFF5F6F8" BorderBrush="#FF343B47" SelectionChanged="Appearance_SelectionChanged">
+                                                <ComboBoxItem Content="برتقالي KOKI" Tag="Orange"/>
+                                                <ComboBoxItem Content="أزرق" Tag="Blue"/>
+                                                <ComboBoxItem Content="بنفسجي" Tag="Purple"/>
+                                                <ComboBoxItem Content="أخضر" Tag="Green"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                            <TextBlock Text="الثيم" FontSize="9" Foreground="#FF9BA5B1" Margin="0,0,0,5"/>
+                                            <ComboBox x:Name="ThemeCombo" Height="38" Background="#FF171C23" Foreground="#FFF5F6F8" BorderBrush="#FF343B47" SelectionChanged="Appearance_SelectionChanged">
+                                                <ComboBoxItem Content="داكن" Tag="Dark"/>
+                                                <ComboBoxItem Content="فاتح" Tag="Light"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Button Content="إعادة ألوان KOKI الافتراضية" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" Margin="0,11,0,0" Click="ResetAppearance_Click"/>
+                                    <TextBlock x:Name="AppearanceStatusText" Text="المظهر يُحفظ تلقائيًا." FontSize="8" Foreground="#FF9BA5B1" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="فحص الجهاز" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="قراءة الذاكرة ومساحة القرص ومسار ملف اللعب." FontSize="9" Foreground="#FF9BA5B1" Margin="0,4,0,12"/>
+                                    <Button x:Name="RunDiagnosticsButton" Content="تشغيل التشخيص" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" Click="RunDiagnostics_Click"/>
+                                    <TextBlock x:Name="DiagnosticText" Text="لم يبدأ الفحص بعد." FontSize="9" Foreground="#FF9BA5B1" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                    <TextBlock x:Name="SystemInfoText" Text="Windows x64" FontSize="8" Foreground="#FF798492" Margin="0,12,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <TextBlock Text="سجل التشخيص" FontSize="14" FontWeight="Bold"/>
+                                    <Button Content="فتح مجلد السجلات" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Padding="10,6" Click="OpenLogs_Click"/>
+                                </Grid>
+                                <TextBox x:Name="LogPreview" Grid.Row="1" Height="145" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#FF0A0D11" Foreground="#FFBCC4CE" BorderBrush="#FF303742" Padding="10" FontFamily="Consolas" FontSize="9" Margin="0,12,0,0"/>
+                            </Grid>
                         </Border>
 
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="ملاحظات مهمة" FontSize="14" FontWeight="Bold" />
-                                <TextBlock Text="• الحزمة لا تضمن رقم FPS محددًا؛ النتيجة تختلف حسب نسخة Minecraft والمودات والعالم وتعريف كرت الشاشة.\n• المودات تُحمّل من Modrinth فقط، وتُفحص SHA-512 قبل التثبيت.\n• إذا لم يتوفر إصدار متوافق لأي مود، يتم تجاوزه بدل تثبيت إصدار خاطئ.\n• حزمة الأداء تحتاج Fabric؛ يمكن الرجوع إلى Vanilla من الصفحة الرئيسية." FontSize="10" Foreground="{DynamicResource KokiMuted}" TextWrapping="Wrap" Margin="0,9,0,0" />
+                                <TextBlock Text="الأمان وتسجيل الدخول" FontSize="14" FontWeight="Bold"/>
+                                <TextBlock Text="تسجيل الدخول الرسمي عبر Microsoft فقط. لا نطلب كلمة مرور Microsoft داخل KOKI، ولا نطلب تعطيل Windows Defender أو Smart App Control." FontSize="9" Foreground="#FF9BA5B1" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                                    <Button x:Name="LoginButton" Content="إضافة حساب Microsoft" Style="{StaticResource ActionButton}" Click="LoginButton_Click"/>
+                                    <ComboBox x:Name="SavedAccountsCombo" Width="220" Height="38" Background="#FF171C23" Foreground="#FFF5F6F8" BorderBrush="#FF343B47" Margin="8,0" Padding="7,5"/>
+                                    <Button x:Name="LoginSavedButton" Content="استخدام الحساب المحفوظ" Style="{StaticResource ActionButton}" Click="LoginSavedButton_Click" IsEnabled="False"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
 
-            <TabItem Header="المظهر والسجلات">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="20">
-                        <TextBlock Text="PERSONALIZE KOKI" Foreground="{DynamicResource KokiOrange}" FontSize="10" FontWeight="Bold" />
-                        <TextBlock Text="خلّ KOKI على ذوقك." FontSize="27" FontWeight="Black" Margin="0,4,0,16" />
-
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,15">
-                            <StackPanel>
-                                <TextBlock Text="المظهر والألوان" FontSize="16" FontWeight="Bold" />
-                                <TextBlock Text="تتغير الألوان مباشرة ويتم حفظها على جهازك." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,3,0,14" />
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="9"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
                                 <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="160" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                                        <TextBlock Text="لون KOKI الأساسي" FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,0,0,7" />
-                                        <ComboBox x:Name="AccentCombo" Height="40" Background="#FF232329" Foreground="#FFF7F3ED" BorderBrush="#FF3A3940" Padding="8,5" SelectionChanged="Appearance_SelectionChanged">
-                                            <ComboBoxItem Content="برتقالي KOKI" Tag="Orange" />
-                                            <ComboBoxItem Content="أزرق" Tag="Blue" />
-                                            <ComboBoxItem Content="بنفسجي" Tag="Purple" />
-                                            <ComboBoxItem Content="أخضر" Tag="Green" />
-                                        </ComboBox>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="8,0">
-                                        <TextBlock Text="الثيم" FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,0,0,7" />
-                                        <ComboBox x:Name="ThemeCombo" Height="40" Background="#FF232329" Foreground="#FFF7F3ED" BorderBrush="#FF3A3940" Padding="8,5" SelectionChanged="Appearance_SelectionChanged">
-                                            <ComboBoxItem Content="داكن" Tag="Dark" />
-                                            <ComboBoxItem Content="فاتح" Tag="Light" />
-                                        </ComboBox>
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Content="إعادة الافتراضي" Style="{StaticResource SecondaryButton}" Margin="8,24,0,0" Click="ResetAppearance_Click" />
+                                    <TextBlock Text="حالة التنزيل والتثبيت" FontSize="12" FontWeight="Bold"/>
+                                    <TextBlock x:Name="ProgressPercentText" Text="0%" FontSize="9" Foreground="{DynamicResource KokiOrange}" HorizontalAlignment="Left"/>
                                 </Grid>
-                                <TextBlock x:Name="AppearanceStatusText" Text="تغييرات المظهر تُحفظ تلقائيًا." FontSize="9" Foreground="{DynamicResource KokiMuted}" Margin="0,10,0,0" />
-                            </StackPanel>
+                                <ProgressBar x:Name="InstallProgress" Grid.Row="1" Minimum="0" Maximum="100" Value="0" Background="#FF272D37" Foreground="{DynamicResource KokiOrange}"/>
+                                <TextBlock x:Name="ProgressMessage" Grid.Row="2" Text="بانتظار العملية." FontSize="9" Foreground="#FF9BA5B1" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="StatusText" Visibility="Collapsed"/>
+                            </Grid>
                         </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,15">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="سجل التشخيص" FontSize="15" FontWeight="Bold" />
-                                    <Button Content="فتح مجلد السجلات" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Padding="12,7" Click="OpenLogs_Click" />
-                                </Grid>
-                                <TextBlock Text="أرسل هذا السجل عند حدوث مشكلة في التثبيت أو التشغيل." FontSize="10" Foreground="{DynamicResource KokiMuted}" Margin="0,4,0,11" />
-                                <TextBox x:Name="LogPreview" Height="220" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#FF0D0D10" Foreground="#FFC8C0B6" BorderBrush="#FF2E2D32" Padding="10" FontFamily="Consolas" FontSize="10" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="الخصوصية والأمان" FontSize="15" FontWeight="Bold" />
-                                <TextBlock Text="KOKI لا يطلب كلمة مرور Microsoft داخل واجهته؛ تسجيل الدخول يتم عبر تدفق Microsoft الرسمي. لا نعطّل Windows Defender أو Smart App Control، ولا نطلب منك إيقاف الحماية لتشغيل البرنامج." FontSize="10" Foreground="{DynamicResource KokiMuted}" TextWrapping="Wrap" Margin="0,7,0,0" />
-                            </StackPanel>
-                        </Border>
+                        <Button x:Name="InstallButton" Content="تثبيت / إصلاح Minecraft" Style="{StaticResource ActionButton}" Visibility="Collapsed" Click="InstallButton_Click"/>
+                        <Button x:Name="RepairButton" Content="فحص الملفات" Style="{StaticResource ActionButton}" Visibility="Collapsed" Click="InstallButton_Click"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
