@@ -690,9 +690,10 @@ public partial class MainWindow : Window
     {
         if (ModsList.SelectedItem is not ModrinthProject project)
         {
-            SelectedModTitle.Text = "لم تختر مودًا";
-            SelectedModDescription.Text = "اختر مودًا من القائمة لعرض تفاصيله.";
+            SelectedModTitle.Text = "لم تختر مشروعًا";
+            SelectedModDescription.Text = "اختر مودًا أو Shader أو حزمة موارد لعرض التفاصيل.";
             SelectedModDownloads.Text = "";
+            SelectedModIcon.Source = null;
             InstallModButton.IsEnabled = false;
             return;
         }
