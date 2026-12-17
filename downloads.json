@@ -8,14 +8,14 @@
       "releases": [
         {
           "version": "1.7.1",
-          "status": "preparing",
+          "status": "released",
           "url": "/kokiclient/downloads/KOKI-Client-1.7.1-Windows-FIX.zip",
           "file": "KOKI-Client-1.7.1-Windows-FIX.zip",
           "fileSize": "6.93 MB",
           "sha256": "f9add92d028ea84ee5f6ea1904c56380bd92f4594e5ddaa8feef0ad7e772b1e0",
           "architecture": "x64",
           "releaseDate": "2026-12-17",
-          "notes": "Windows installer/startup fix. Requires Windows 10 1809+ or Windows 11 x64; uses Python 3.13 x64; ZIP package, not standalone EXE."
+          "notes": "Windows installer and startup fix. Windows 10 1809+ or Windows 11 x64. ZIP package, not a standalone EXE."
         }
       ]
     }
