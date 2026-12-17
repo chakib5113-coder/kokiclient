@@ -146,22 +146,22 @@ public sealed class SkinViewer3D : UserControl
         var legacy = skin.PixelHeight <= 32;
         var armWidth = slim ? 0.1875 : 0.25;
 
-        var head = BoxUv(skin, (8, 8, 8, 8), (8, 8, 8, 8), (0, 8, 8, 8),
-            (16, 8, 8, 8), (24, 8, 8, 8), (16, 0, 8, 8), (8, 0, 8, 8));
-        var body = BoxUv(skin, (16, 20, 4, 12), (20, 20, 8, 12), (16, 20, 4, 12),
-            (28, 20, 4, 12), (32, 20, 8, 12), (28, 16, 8, 4), (20, 16, 8, 4));
-        var rightArm = BoxUv(skin, (40, 20, 4, 12), (44, 20, 4, 12), (40, 20, 4, 12),
-            (48, 20, 4, 12), (52, 20, 4, 12), (48, 16, 4, 4), (44, 16, 4, 4));
+        var head = BoxUv(skin, (0, 8, 8, 8), (8, 8, 8, 8), (16, 8, 8, 8),
+            (24, 8, 8, 8), (8, 0, 8, 8), (16, 0, 8, 8));
+        var body = BoxUv(skin, (16, 20, 4, 12), (20, 20, 8, 12), (28, 20, 4, 12),
+            (32, 20, 8, 12), (20, 16, 8, 4), (28, 16, 8, 4));
+        var rightArm = BoxUv(skin, (40, 20, 4, 12), (44, 20, 4, 12), (48, 20, 4, 12),
+            (52, 20, 4, 12), (44, 16, 4, 4), (48, 16, 4, 4));
         var leftArm = legacy
             ? rightArm
-            : BoxUv(skin, (32, 52, 4, 12), (36, 52, 4, 12), (32, 52, 4, 12),
-                (40, 52, 4, 12), (44, 52, 4, 12), (40, 48, 4, 4), (36, 48, 4, 4));
-        var rightLeg = BoxUv(skin, (0, 20, 4, 12), (4, 20, 4, 12), (0, 20, 4, 12),
-            (8, 20, 4, 12), (12, 20, 4, 12), (8, 16, 4, 4), (4, 16, 4, 4));
+            : BoxUv(skin, (32, 52, 4, 12), (36, 52, 4, 12), (40, 52, 4, 12),
+                (44, 52, 4, 12), (36, 48, 4, 4), (40, 48, 4, 4));
+        var rightLeg = BoxUv(skin, (0, 20, 4, 12), (4, 20, 4, 12), (8, 20, 4, 12),
+            (12, 20, 4, 12), (4, 16, 4, 4), (8, 16, 4, 4));
         var leftLeg = legacy
             ? rightLeg
-            : BoxUv(skin, (16, 52, 4, 12), (20, 52, 4, 12), (16, 52, 4, 12),
-                (24, 52, 4, 12), (28, 52, 4, 12), (24, 48, 4, 4), (20, 48, 4, 4));
+            : BoxUv(skin, (16, 52, 4, 12), (20, 52, 4, 12), (24, 52, 4, 12),
+                (28, 52, 4, 12), (20, 48, 4, 4), (24, 48, 4, 4));
 
         AddTexturedBox(skin, -0.25, 1.5, -0.25, 0.5, 0.5, 0.5, head);
         AddTexturedBox(skin, -0.25, 0.75, -0.125, 0.5, 0.75, 0.25, body);
@@ -172,10 +172,10 @@ public sealed class SkinViewer3D : UserControl
 
         if (!legacy)
         {
-            var hat = BoxUv(skin, (32, 8, 8, 8), (40, 8, 8, 8), (32, 8, 8, 8),
-                (48, 8, 8, 8), (56, 8, 8, 8), (48, 0, 8, 8), (40, 0, 8, 8));
-            var jacket = BoxUv(skin, (16, 36, 4, 12), (20, 36, 8, 12), (16, 36, 4, 12),
-                (28, 36, 4, 12), (32, 36, 8, 12), (28, 32, 8, 4), (20, 32, 8, 4));
+            var hat = BoxUv(skin, (32, 8, 8, 8), (40, 8, 8, 8), (48, 8, 8, 8),
+                (56, 8, 8, 8), (40, 0, 8, 8), (48, 0, 8, 8));
+            var jacket = BoxUv(skin, (16, 36, 4, 12), (20, 36, 8, 12), (28, 36, 4, 12),
+                (32, 36, 8, 12), (20, 32, 8, 4), (28, 32, 8, 4));
             AddTexturedBox(skin, -0.265, 1.49, -0.265, 0.53, 0.53, 0.53, hat);
             AddTexturedBox(skin, -0.26, 0.74, -0.135, 0.52, 0.77, 0.27, jacket);
         }
@@ -192,8 +192,7 @@ public sealed class SkinViewer3D : UserControl
         (int x, int y, int w, int h) left,
         (int x, int y, int w, int h) back,
         (int x, int y, int w, int h) top,
-        (int x, int y, int w, int h) bottom,
-        bool unused = false)
+        (int x, int y, int w, int h))
     {
         return new SkinBoxUv(
             Uv(skin, right), Uv(skin, front), Uv(skin, left),
