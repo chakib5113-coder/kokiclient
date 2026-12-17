@@ -1,21 +1,17 @@
-# KOKI CLIENT — الموقع
+# KOKI CLIENT
 
-موقع إطلاق KOKI CLIENT، بالعربية والإنجليزية، منشور عبر GitHub Pages.
-
-## حالة الإصدار
-**لا توجد نسخة عامة قابلة للتنزيل حاليًا.** تم سحب حزم Python 1.7.0 و1.7.1 بعد ظهور حظر Smart App Control ومشاكل التثبيت. زر التثبيت على الموقع معطّل حتى يصبح التطبيق الأصلي جاهزًا ويجتاز الاختبارات.
-
-## إعادة البناء
-نعيد تطوير KOKI كتطبيق Windows أصلي باستخدام:
-- C# وWPF.
-- .NET 10 LTS.
-- محرك Minecraft .NET، مع التحقق من دعم نسخة Minecraft 1.21.11 قبل الإطلاق.
-- توزيع MSIX عبر Microsoft Store بعد اجتياز المراجعة؛ لا نعد بتجاوز Smart App Control عبر ملفات غير موقعة.
-
-## الموقع
+موقع KOKI الرسمي يعمل عبر GitHub Pages:
 https://chakib5113-coder.github.io/kokiclient/
 
-## المستودع
-https://github.com/chakib5113-coder/kokiclient
+## حالة المشروع
+تم سحب حزم Python القديمة. يجري تطوير KOKI كتطبيق Windows أصلي باستخدام C# وWPF و.NET 10.
 
-لا تنزّل نسخ ZIP القديمة أو تشغّل ملفات BAT/Python القديمة. لن نفعّل زر التثبيت إلا بعد توفر مثبت حقيقي واختبار تثبيت Windows.
+زر التنزيل العام معطّل إلى حين إكمال اختبار Windows الحقيقي والتوقيع/التوزيع الموثوق. لا تشغّل حزم Python القديمة ولا تطلب من المستخدمين تعطيل Smart App Control.
+
+## المشروع الأصلي الجديد
+- المصدر: [native/KOKI.Launcher](native/KOKI.Launcher)
+- الميزات الحالية: تسجيل دخول Microsoft، ملفات لعب منفصلة، اختيار إصدارات Minecraft، Vanilla/Fabric، RAM، تثبيت/إصلاح ملفات اللعبة، تشغيل Minecraft، وسجل تشخيص.
+- آخر بناء Windows x64 ناجح: [GitHub Actions](https://github.com/chakib5113-coder/kokiclient/actions/runs/50046715196).
+- Artifact الناتج داخلي غير موقّع؛ ليس إصدارًا عامًا.
+
+راجع [دليل التطوير العربي](native/README_AR.md) لمعرفة المتطلبات وطريقة البناء وحدود الاختبار.
