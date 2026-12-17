@@ -178,6 +178,39 @@ public partial class MainWindow : Window
         WriteLog($"Created profile: {profile.Name}.");
     }
 
+
+    private void DeleteProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProfile is null || _profiles.Count <= 1)
+        {
+            MessageBox.Show(
+                "يجب أن تحتفظ بملف شخصي واحد على الأقل.",
+                "KOKI CLIENT",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var profileToDelete = _activeProfile;
+        var answer = MessageBox.Show(
+            $"هل تريد حذف ملف KOKI الشخصي '{profileToDelete.Name}' من القائمة؟\n\nلن نحذف مجلد اللعبة أو العوالم أو المودات من جهازك.",
+            "تأكيد حذف الملف الشخصي",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (answer != MessageBoxResult.Yes)
+            return;
+
+        _profiles.Remove(profileToDelete);
+        SaveProfiles();
+        ProfileCombo.Items.Refresh();
+        ProfileCombo.SelectedIndex = 0;
+
+        WriteLog($"Removed profile entry '{profileToDelete.Name}'. Game files were preserved.");
+        StatusText.Text = "تم حذف الملف من القائمة. ملفات اللعبة والعوالم محفوظة.";
+        RefreshLogPreview();
+    }
+
     private async void RefreshVersions_Click(object sender, RoutedEventArgs e)
     {
         await RefreshVersionsAsync();
