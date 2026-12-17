@@ -116,9 +116,10 @@
 
                 <Grid Margin="0,0,0,18">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition Width="1.1*" />
                         <ColumnDefinition Width="1*" />
-                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="0.95*" />
+                        <ColumnDefinition Width="0.95*" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0">
                         <StackPanel>
@@ -141,7 +142,17 @@
                             <TextBlock Text="تُحمّل القائمة من بيانات Minecraft الرسمية." FontSize="9" Foreground="{StaticResource KokiMuted}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource Card}" Margin="8,0,0,0">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Margin="8,0">
+                        <StackPanel>
+                            <TextBlock Text="محرك التشغيل" FontSize="11" Foreground="{StaticResource KokiMuted}" />
+                            <ComboBox x:Name="LoaderCombo" Style="{StaticResource Field}" Margin="0,8,0,0" SelectedIndex="0" SelectionChanged="LoaderCombo_SelectionChanged">
+                                <ComboBoxItem Content="Vanilla" Tag="Vanilla" />
+                                <ComboBoxItem Content="Fabric" Tag="Fabric" />
+                            </ComboBox>
+                            <TextBlock Text="Vanilla أو Fabric" FontSize="9" Foreground="{StaticResource KokiMuted}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="3" Style="{StaticResource Card}" Margin="8,0,0,0">
                         <StackPanel>
                             <TextBlock Text="ذاكرة RAM للعبة" FontSize="11" Foreground="{StaticResource KokiMuted}" />
                             <ComboBox x:Name="RamCombo" Style="{StaticResource Field}" Margin="0,8,0,0" SelectionChanged="RamCombo_SelectionChanged">
