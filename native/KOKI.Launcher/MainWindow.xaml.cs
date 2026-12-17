@@ -2,6 +2,7 @@ using CmlLib.Core;
 using CmlLib.Core.Auth;
 using CmlLib.Core.Auth.Microsoft;
 using CmlLib.Core.ProcessBuilder;
+using CmlLib.Core.ModLoaders.FabricMC;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -77,6 +78,7 @@ public partial class MainWindow : Window
         ProfilePathText.Text = profile.GameDirectory;
         VersionCombo.Text = profile.Version;
         _maximumRamMb = profile.RamMb;
+        LoaderCombo.SelectedIndex = string.Equals(profile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
 
         for (var i = 0; i < RamCombo.Items.Count; i++)
         {
@@ -114,6 +116,17 @@ public partial class MainWindow : Window
 
         _activeProfile.Version = version;
         SaveProfiles();
+    }
+
+    private void LoaderCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingProfile || _activeProfile is null ||
+            LoaderCombo.SelectedItem is not ComboBoxItem item)
+            return;
+
+        _activeProfile.Loader = item.Tag?.ToString() ?? "Vanilla";
+        SaveProfiles();
+        WriteLog($"Selected loader: {_activeProfile.Loader}.");
     }
 
     private void RamCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -290,7 +303,8 @@ public partial class MainWindow : Window
             var launcher = CreateMinecraftLauncher();
             AttachProgressEvents(launcher);
 
-            await launcher.InstallAsync(version);
+            var gameTarget = await PrepareSelectedGameAsync(version);
+            await launcher.InstallAsync(gameTarget);
 
             InstallProgress.Value = 100;
             ProgressPercentText.Text = "100%";
@@ -348,7 +362,8 @@ public partial class MainWindow : Window
             var launcher = CreateMinecraftLauncher();
             AttachProgressEvents(launcher);
 
-            await launcher.InstallAsync(version);
+            var gameTarget = await PrepareSelectedGameAsync(version);
+            await launcher.InstallAsync(gameTarget);
 
             ProgressMessage.Text = "اكتمل فحص الملفات. يتم تشغيل Minecraft...";
             var options = new MLaunchOption
@@ -357,7 +372,7 @@ public partial class MainWindow : Window
                 MaximumRamMb = _maximumRamMb
             };
 
-            var process = await launcher.BuildProcessAsync(version, options);
+            var process = await launcher.BuildProcessAsync(gameTarget, options);
             process.Start();
 
             InstallProgress.Value = 100;
@@ -382,6 +397,28 @@ public partial class MainWindow : Window
             SetBusy(false);
             RefreshLogPreview();
         }
+    }
+
+    private async Task<string> PrepareSelectedGameAsync(string baseVersion)
+    {
+        if (_activeProfile is null)
+            throw new InvalidOperationException("No active profile selected.");
+
+        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+            return baseVersion;
+
+        ProgressMessage.Text = $"يتم تجهيز Fabric لـ Minecraft {baseVersion}...";
+        WriteLog($"Installing latest Fabric loader for Minecraft {baseVersion}.");
+
+        var path = new MinecraftPath(_activeProfile.GameDirectory);
+        using var httpClient = new HttpClient();
+        var fabricInstaller = new FabricInstaller(httpClient);
+        var fabricProfileId = await fabricInstaller.Install(baseVersion, path);
+
+        _activeProfile.InstalledVersion = fabricProfileId;
+        SaveProfiles();
+        WriteLog($"Fabric profile ready: {fabricProfileId}.");
+        return fabricProfileId;
     }
 
     private MinecraftLauncher CreateMinecraftLauncher()
@@ -517,6 +554,8 @@ public sealed class LauncherProfile
     public string Name { get; set; } = "Default";
     public string Version { get; set; } = "1.21.11";
     public int RamMb { get; set; } = 4096;
+    public string Loader { get; set; } = "Vanilla";
+    public string InstalledVersion { get; set; } = "";
     public string GameDirectory { get; set; } = "";
 }
 
