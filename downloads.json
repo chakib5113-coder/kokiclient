@@ -1,21 +1,21 @@
 {
   "product": "KOKI CLIENT",
   "channel": "public-beta",
-  "latestVersion": "1.7.0",
+  "latestVersion": "1.7.1",
   "releaseDate": "2026-12-17",
   "platforms": {
     "windows": {
       "releases": [
         {
-          "version": "1.7.0",
-          "status": "released",
-          "url": "/kokiclient/downloads/KOKI-Client-1.7.0-Windows-x64%20(1).zip",
-          "file": "KOKI-Client-1.7.0-Windows-x64 (1).zip",
+          "version": "1.7.1",
+          "status": "preparing",
+          "url": "/kokiclient/downloads/KOKI-Client-1.7.1-Windows-FIX.zip",
+          "file": "KOKI-Client-1.7.1-Windows-FIX.zip",
           "fileSize": "6.93 MB",
-          "sha256": "3fe75f6f3584f41ee618fae05ee6266810bc0b1ac903646334c6b7e4d9a53ba3",
+          "sha256": "f9add92d028ea84ee5f6ea1904c56380bd92f4594e5ddaa8feef0ad7e772b1e0",
           "architecture": "x64",
           "releaseDate": "2026-12-17",
-          "notes": "Windows ZIP setup package; not a standalone EXE."
+          "notes": "Windows installer/startup fix. Requires Windows 10 1809+ or Windows 11 x64; uses Python 3.13 x64; ZIP package, not standalone EXE."
         }
       ]
     }
