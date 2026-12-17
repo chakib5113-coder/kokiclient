@@ -34,7 +34,11 @@ public static class ModrinthService
         };
 
         var facetText = Uri.EscapeDataString(JsonSerializer.Serialize(facets));
-        var queryText = Uri.EscapeDataString(query.Trim());
+        var cleanQuery = query.Trim();
+        if (cleanQuery.Length > 80)
+            throw new ArgumentException("عبارة البحث طويلة جدًا.", nameof(query));
+
+        var queryText = Uri.EscapeDataString(cleanQuery);
         var url = $"https://api.modrinth.com/v2/search?query={queryText}&facets={facetText}&limit=20&index=relevance";
 
         using var response = await Http.GetAsync(url, cancellationToken);
@@ -53,6 +57,10 @@ public static class ModrinthService
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(project.ProjectId) ||
+            !project.ProjectId.All(ch => char.IsLetterOrDigit(ch)))
+            throw new InvalidDataException("معرّف مشروع Modrinth غير صالح.");
+
         var filters = new
         {
             game_versions = new[] { gameVersion },
@@ -87,9 +95,16 @@ public static class ModrinthService
             string.IsNullOrWhiteSpace(file.Filename))
             throw new InvalidOperationException("لم يعثر Modrinth على ملف تنزيل صالح لهذا الإصدار.");
 
-        if (!file.Hashes.TryGetValue("sha512", out var expectedHash) ||
-            string.IsNullOrWhiteSpace(expectedHash))
-            throw new InvalidOperationException("ملف المود لا يحتوي على بصمة SHA-512 للتحقق.");
+        if (!Uri.TryCreate(file.Url, UriKind.Absolute, out var downloadUri) ||
+            downloadUri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(downloadUri.Host, "cdn.modrinth.com", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("رابط تنزيل المود ليس من خادم Modrinth الرسمي.");
+
+        if (file.Hashes is null ||
+            !file.Hashes.TryGetValue("sha512", out var expectedHash) ||
+            string.IsNullOrWhiteSpace(expectedHash) ||
+            expectedHash.Length != 128)
+            throw new InvalidOperationException("ملف المود لا يحتوي على بصمة SHA-512 صالحة للتحقق.");
 
         var safeFileName = Path.GetFileName(file.Filename);
         if (string.IsNullOrWhiteSpace(safeFileName) ||
@@ -104,14 +119,29 @@ public static class ModrinthService
         {
             progress?.Report($"تنزيل {safeFileName}...");
             using var download = await Http.GetAsync(
-                file.Url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                downloadUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             download.EnsureSuccessStatusCode();
+
+            const long maximumModSize = 200L * 1024 * 1024;
+            if (download.Content.Headers.ContentLength is long contentLength &&
+                contentLength > maximumModSize)
+                throw new InvalidDataException("حجم ملف المود يتجاوز حد KOKI البالغ 200 MB.");
 
             await using (var source = await download.Content.ReadAsStreamAsync(cancellationToken))
             await using (var target = new FileStream(
                 temporary, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
-                await source.CopyToAsync(target, cancellationToken);
+                var buffer = new byte[81920];
+                long totalBytes = 0;
+                int bytesRead;
+                while ((bytesRead = await source.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    totalBytes += bytesRead;
+                    if (totalBytes > maximumModSize)
+                        throw new InvalidDataException("توقف التنزيل لأن ملف المود تجاوز حد 200 MB.");
+
+                    await target.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
+                }
                 await target.FlushAsync(cancellationToken);
             }
 
