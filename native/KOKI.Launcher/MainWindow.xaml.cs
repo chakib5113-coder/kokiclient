@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly List<LauncherProfile> _profiles;
     private readonly ObservableCollection<string> _versions = [];
     private readonly ObservableCollection<ModrinthProject> _modResults = [];
+    private readonly ObservableCollection<InstalledModEntry> _installedMods = [];
     private static readonly HttpClient SkinHttpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
     private LauncherSettings _settings = new();
     private JELoginHandler? _loginHandler;
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private bool _loadingAppearance;
     private MinecraftProfileSnapshot? _minecraftProfile;
     private int _maximumRamMb = 4096;
+    private int _totalRamMb = 16384;
 
     public MainWindow()
     {
@@ -62,12 +64,9 @@ public partial class MainWindow : Window
         ProfileCombo.ItemsSource = _profiles;
         VersionCombo.ItemsSource = _versions;
         ModsList.ItemsSource = _modResults;
+        InstalledModsList.ItemsSource = _installedMods;
+        UpdateSystemRecommendations();
         ProfileCombo.SelectedIndex = 0;
-        RamCombo.SelectedIndex = 1;
-
-        var totalRamGb = Math.Max(1, (long)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024d / 1024d / 1024d));
-        SystemInfoText.Text = $"Windows x64  ·  {Environment.ProcessorCount} CPU threads  ·  {totalRamGb} GB RAM";
-        RamHintText.Text = $"الجهاز يتيح للتطبيق قرابة {totalRamGb} GB من الذاكرة.";
 
         WriteLog("KOKI Native launcher started.");
         RefreshLogPreview();
@@ -97,7 +96,12 @@ public partial class MainWindow : Window
         EnsureProfileDirectory(profile);
         ProfilePathText.Text = profile.GameDirectory;
         VersionCombo.Text = profile.Version;
-        _maximumRamMb = profile.RamMb;
+        _maximumRamMb = Math.Min(profile.RamMb, GetSafeRamMaximumMb());
+        if (_maximumRamMb != profile.RamMb)
+        {
+            profile.RamMb = _maximumRamMb;
+            WriteLog($"RAM allocation for {profile.Name} was capped to {_maximumRamMb / 1024d:0.#} GB for system safety.");
+        }
         LoaderCombo.SelectedIndex = string.Equals(profile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
 
         for (var i = 0; i < RamCombo.Items.Count; i++)
@@ -116,6 +120,7 @@ public partial class MainWindow : Window
         if (_settings.RememberLastProfile)
             LauncherSettingsStore.Save(_settingsFile, _settings);
         WriteLog($"Selected profile: {profile.Name}.");
+        RefreshInstalledMods();
     }
 
     private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -157,6 +162,21 @@ public partial class MainWindow : Window
             RamCombo.SelectedItem is not ComboBoxItem item ||
             !int.TryParse(item.Tag?.ToString(), out var value))
             return;
+
+        var safeMaximum = GetSafeRamMaximumMb();
+        if (value > safeMaximum)
+        {
+            var safeItem = RamCombo.Items.OfType<ComboBoxItem>()
+                .Where(option => int.TryParse(option.Tag?.ToString(), out var amount) && amount <= safeMaximum)
+                .LastOrDefault();
+            MessageBox.Show(
+                $"على جهاز بذاكرة {_totalRamMb / 1024d:0.#} GB، لا ننصح بتخصيص أكثر من نصف الذاكرة للعبة. تم اختيار الحد الآمن.",
+                "KOKI Performance", MessageBoxButton.OK, MessageBoxImage.Information);
+            _loadingProfile = true;
+            if (safeItem is not null) RamCombo.SelectedItem = safeItem;
+            _loadingProfile = false;
+            if (safeItem is null || !int.TryParse(safeItem.Tag?.ToString(), out value)) return;
+        }
 
         _maximumRamMb = value;
         _activeProfile.RamMb = value;
@@ -418,7 +438,17 @@ public partial class MainWindow : Window
             SkinVariantText.Text = string.Equals(_minecraftProfile.SkinVariant, "SLIM", StringComparison.OrdinalIgnoreCase)
                 ? "Alex model · Slim"
                 : "Steve model · Classic";
-            await LoadSkinRenderAsync(_minecraftProfile.BodyRenderUrl);
+            if (!string.IsNullOrWhiteSpace(_minecraftProfile.SkinTextureUrl))
+            {
+                await LoadSkinRenderAsync(_minecraftProfile.SkinTextureUrl,
+                    string.Equals(_minecraftProfile.SkinVariant, "SLIM", StringComparison.OrdinalIgnoreCase));
+                SkinVariantText.Text = "اسحب بالفأرة لتدوير السكن · عجلة الفأرة للتقريب";
+            }
+            else
+            {
+                SkinViewer.ClearSkin();
+                SkinVariantText.Text = "لا يوجد سكن مخصص لهذا الحساب.";
+            }
             WriteLog($"Loaded Minecraft profile {_minecraftProfile.Name} ({_minecraftProfile.Id}).");
         }
         catch (Exception ex)
@@ -431,25 +461,9 @@ public partial class MainWindow : Window
         ProgressMessage.Text = "الحساب جاهز. اختر نسختك واضغط العب الآن.";
     }
 
-    private async Task LoadSkinRenderAsync(string imageUrl)
+    private Task LoadSkinRenderAsync(string textureUrl, bool slim)
     {
-        if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps ||
-            !string.Equals(uri.Host, "crafatar.com", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("رابط معاينة السكن غير صالح.");
-
-        using var response = await SkinHttpClient.GetAsync(uri);
-        response.EnsureSuccessStatusCode();
-        var bytes = await response.Content.ReadAsByteArrayAsync();
-
-        using var stream = new MemoryStream(bytes);
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        SkinRenderImage.Source = bitmap;
+        return SkinViewer.LoadSkinAsync(textureUrl, slim);
     }
 
     private async void RefreshSkin_Click(object sender, RoutedEventArgs e)
@@ -461,11 +475,12 @@ public partial class MainWindow : Window
         try
         {
             _minecraftProfile = await MinecraftProfileService.GetCurrentProfileAsync(_session);
-            await LoadSkinRenderAsync(_minecraftProfile.BodyRenderUrl);
-            SkinVariantText.Text = string.Equals(_minecraftProfile.SkinVariant, "SLIM", StringComparison.OrdinalIgnoreCase)
-                ? "Alex model · Slim"
-                : "Steve model · Classic";
-            StatusText.Text = "تم تحديث معاينة السكن.";
+            if (string.IsNullOrWhiteSpace(_minecraftProfile.SkinTextureUrl))
+                throw new InvalidDataException("لا يوجد رابط سكن لهذا الحساب.");
+            var slim = string.Equals(_minecraftProfile.SkinVariant, "SLIM", StringComparison.OrdinalIgnoreCase);
+            await LoadSkinRenderAsync(_minecraftProfile.SkinTextureUrl, slim);
+            SkinVariantText.Text = slim ? "Alex model · Slim · اسحب للتدوير" : "Steve model · Classic · اسحب للتدوير";
+            StatusText.Text = "تم تحديث السكن ثلاثي الأبعاد.";
         }
         catch (Exception ex)
         {
@@ -751,6 +766,7 @@ public partial class MainWindow : Window
         {
             var installedPath = await ModrinthService.InstallLatestCompatibleAsync(
                 project, GetSelectedVersion(), projectType, destination, progress);
+            if (projectType == "mod") RefreshInstalledMods();
             StatusText.Text = $"تم تثبيت {project.Title}.";
             ModSearchStatus.Text = $"تم التثبيت: {Path.GetFileName(installedPath)}";
             WriteLog($"Installed Modrinth {projectType} project {project.ProjectId} into {_activeProfile.Name}.");
@@ -791,6 +807,233 @@ public partial class MainWindow : Window
         var targetDirectory = Path.Combine(_activeProfile.GameDirectory, folderName);
         Directory.CreateDirectory(targetDirectory);
         OpenInExplorer(targetDirectory);
+    }
+
+    private void RefreshInstalledMods_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshInstalledMods();
+    }
+
+    private void RefreshInstalledMods()
+    {
+        _installedMods.Clear();
+        if (_activeProfile is null)
+        {
+            InstalledModsStatus.Text = "اختر ملف لعب أولاً.";
+            return;
+        }
+
+        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+        Directory.CreateDirectory(modsDirectory);
+        var files = Directory.EnumerateFiles(modsDirectory, "*.jar")
+            .Concat(Directory.EnumerateFiles(modsDirectory, "*.jar.disabled"))
+            .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase);
+
+        foreach (var file in files)
+        {
+            var name = Path.GetFileName(file);
+            var enabled = name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase);
+            var display = enabled ? name : name[..^".disabled".Length];
+            _installedMods.Add(new InstalledModEntry
+            {
+                FullPath = file,
+                FileName = name,
+                DisplayName = $"{(enabled ? "● مفعّل" : "○ معطّل")}  ·  {display}",
+                IsEnabled = enabled
+            });
+        }
+
+        InstalledModsStatus.Text = _installedMods.Count == 0
+            ? "لا توجد ملفات مودات في هذا الملف بعد."
+            : $"عدد الملفات: {_installedMods.Count} · المفعّل: {_installedMods.Count(item => item.IsEnabled)} · المعطّل: {_installedMods.Count(item => !item.IsEnabled)}";
+        ToggleInstalledModButton.IsEnabled = InstalledModsList.SelectedItem is InstalledModEntry && !_busy;
+        RemoveInstalledModButton.IsEnabled = InstalledModsList.SelectedItem is InstalledModEntry && !_busy;
+    }
+
+    private void InstalledModsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var selected = InstalledModsList.SelectedItem is InstalledModEntry;
+        ToggleInstalledModButton.IsEnabled = selected && !_busy;
+        RemoveInstalledModButton.IsEnabled = selected && !_busy;
+    }
+
+    private void ToggleInstalledMod_Click(object sender, RoutedEventArgs e)
+    {
+        if (InstalledModsList.SelectedItem is not InstalledModEntry entry)
+            return;
+
+        try
+        {
+            var target = entry.IsEnabled
+                ? entry.FullPath + ".disabled"
+                : entry.FullPath[..^".disabled".Length];
+
+            if (File.Exists(target))
+                throw new IOException("يوجد ملف بالاسم نفسه بالفعل.");
+
+            File.Move(entry.FullPath, target);
+            WriteLog($"{(entry.IsEnabled ? "Disabled" : "Enabled")} mod file: {Path.GetFileName(target)}");
+            RefreshInstalledMods();
+        }
+        catch (Exception ex)
+        {
+            WriteException("Toggling installed mod failed", ex);
+            MessageBox.Show("تعذر تغيير حالة المود.\n\n" + ex.Message,
+                "KOKI Mods", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void RemoveInstalledMod_Click(object sender, RoutedEventArgs e)
+    {
+        if (InstalledModsList.SelectedItem is not InstalledModEntry entry)
+            return;
+
+        var answer = MessageBox.Show(
+            $"هل تريد حذف هذا الملف من مجلد Mods؟\n\n{entry.FileName}\n\nلن نحذف أي عالم أو ملف آخر.",
+            "تأكيد حذف المود", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            if (File.Exists(entry.FullPath))
+                File.Delete(entry.FullPath);
+            WriteLog($"Removed installed mod file: {entry.FileName}");
+            RefreshInstalledMods();
+        }
+        catch (Exception ex)
+        {
+            WriteException("Removing installed mod failed", ex);
+            MessageBox.Show("تعذر حذف الملف.\n\n" + ex.Message,
+                "KOKI Mods", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void InstallPerformancePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _activeProfile is null)
+            return;
+
+        var version = GetSelectedVersion();
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            PerformanceStatusText.Text = "اختر إصدار Minecraft أولاً من الصفحة الرئيسية.";
+            return;
+        }
+
+        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        {
+            LoaderCombo.SelectedIndex = 1;
+            PerformanceStatusText.Text = "تم اختيار Fabric لهذا الملف؛ سيتم تجهيز المحرك عند تشغيل اللعبة.";
+        }
+
+        SetBusy(true);
+        InstallPerformancePresetButton.IsEnabled = false;
+        PerformanceStatusText.Text = $"يتم جلب مودات الأداء المتوافقة مع Minecraft {version}...";
+        var progress = new Progress<string>(message =>
+        {
+            PerformanceStatusText.Text = message;
+            ProgressMessage.Text = message;
+        });
+
+        try
+        {
+            var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+            var result = await ModrinthService.InstallPerformancePresetAsync(
+                version, modsDirectory, progress);
+            RefreshInstalledMods();
+
+            var summary = new List<string>();
+            summary.Add($"تم تثبيت: {result.Installed.Count}");
+            summary.AddRange(result.Installed.Select(item => "✓ " + item));
+            summary.Add($"تم تجاوز: {result.Skipped.Count}");
+            summary.AddRange(result.Skipped.Select(item => "• " + item));
+            PerformanceStatusText.Text = string.Join(Environment.NewLine, summary);
+            StatusText.Text = result.Installed.Count > 0
+                ? $"تم تثبيت {result.Installed.Count} من مودات حزمة الأداء."
+                : "لم يتم تثبيت مودات؛ لم نجد إصدارات متوافقة لهذا الإصدار.";
+
+            WriteLog($"Performance preset for {version}: {result.Installed.Count} installed, {result.Skipped.Count} skipped.");
+        }
+        catch (Exception ex)
+        {
+            PerformanceStatusText.Text = "توقفت عملية التثبيت بسبب خطأ. راجع سجل التشخيص.";
+            WriteException("Performance preset installation failed", ex);
+            MessageBox.Show("تعذر إكمال حزمة الأداء.\n\n" + ex.Message,
+                "KOKI Performance", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshLogPreview();
+        }
+    }
+
+    private void RunDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        var lines = new List<string>
+        {
+            $"النظام: Windows {Environment.OSVersion.Version}",
+            $"المعالج: {Environment.ProcessorCount} مسارات تنفيذ",
+            $"الذاكرة المكتشفة: {_totalRamMb / 1024d:0.#} GB",
+            $"ذاكرة اللعبة الحالية: {_maximumRamMb / 1024d:0.#} GB",
+            $"ذاكرة اللعبة الموصى بها: {GetRecommendedRamMb() / 1024d:0.#} GB"
+        };
+
+        try
+        {
+            var root = Path.GetPathRoot(_dataDirectory);
+            if (!string.IsNullOrWhiteSpace(root))
+            {
+                var drive = new DriveInfo(root);
+                if (drive.IsReady)
+                {
+                    var freeGb = drive.AvailableFreeSpace / 1024d / 1024d / 1024d;
+                    lines.Add($"المساحة الحرة على {root}: {freeGb:0.0} GB {(freeGb < 10 ? "⚠ منخفضة" : "✓ جيدة")}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            lines.Add("تعذر قراءة مساحة القرص: " + ex.Message);
+        }
+
+        lines.Add($"ملف اللعب: {(_activeProfile?.Name ?? "لا يوجد")}");
+        lines.Add($"مجلد اللعبة موجود: {(_activeProfile is not null && Directory.Exists(_activeProfile.GameDirectory) ? "نعم" : "لا")}");
+        lines.Add($"تسجيل الدخول: {(_session is not null ? "تم" : "غير مسجل")}");
+        lines.Add("ملاحظة: هذا فحص تشخيصي، وليس اختبار FPS داخل اللعبة.");
+
+        DiagnosticText.Text = string.Join(Environment.NewLine, lines);
+        WriteLog("System diagnostics completed.");
+    }
+
+    private int GetRecommendedRamMb()
+    {
+        if (_totalRamMb >= 32768) return 6144;
+        if (_totalRamMb >= 16384) return 4096;
+        if (_totalRamMb >= 8192) return 3072;
+        return 2048;
+    }
+
+    private int GetSafeRamMaximumMb()
+    {
+        return Math.Max(2048, _totalRamMb / 2);
+    }
+
+    private void UpdateSystemRecommendations()
+    {
+        var availableBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+        if (availableBytes > 0)
+            _totalRamMb = (int)Math.Clamp(availableBytes / 1024 / 1024, 4096, int.MaxValue);
+
+        var totalRamGb = _totalRamMb / 1024d;
+        var recommendedGb = GetRecommendedRamMb() / 1024d;
+        var maximumGb = GetSafeRamMaximumMb() / 1024d;
+
+        SystemInfoText.Text = $"Windows x64 · {Environment.ProcessorCount} CPU threads · {totalRamGb:0.#} GB RAM";
+        PerformanceSystemText.Text = $"Windows x64\n{Environment.ProcessorCount} مسارات تنفيذ للمعالج\n{totalRamGb:0.#} GB ذاكرة مكتشفة";
+        RecommendedRamText.Text = $"الموصى به: {recommendedGb:0.#} GB · الحد الآمن: {maximumGb:0.#} GB";
+        RamHintText.Text = $"المقترح {recommendedGb:0.#} GB · لا تتجاوز {maximumGb:0.#} GB";
     }
 
     private MinecraftLauncher CreateMinecraftLauncher()
@@ -875,7 +1118,13 @@ public partial class MainWindow : Window
         AccentCombo.IsEnabled = !value;
         InstallButton.IsEnabled = !value;
         ModSearchButton.IsEnabled = !value;
-        InstallModButton.IsEnabled = !value && ModsList.SelectedItem is ModrinthProject && _activeProfile is not null && string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
+        InstallModButton.IsEnabled = !value && ModsList.SelectedItem is ModrinthProject && _activeProfile is not null &&
+            (GetSelectedProjectType() != "mod" || string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase));
+        InstalledModsList.IsEnabled = !value;
+        ToggleInstalledModButton.IsEnabled = !value && InstalledModsList.SelectedItem is InstalledModEntry;
+        RemoveInstalledModButton.IsEnabled = !value && InstalledModsList.SelectedItem is InstalledModEntry;
+        InstallPerformancePresetButton.IsEnabled = !value;
+        RunDiagnosticsButton.IsEnabled = !value;
         RepairButton.IsEnabled = !value;
         ProfileCombo.IsEnabled = !value;
         VersionCombo.IsEnabled = !value;
@@ -997,6 +1246,14 @@ public partial class MainWindow : Window
             LogPreview.Text = "تعذر قراءة سجل التشخيص.";
         }
     }
+}
+
+public sealed class InstalledModEntry
+{
+    public string FullPath { get; set; } = "";
+    public string FileName { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public bool IsEnabled { get; set; }
 }
 
 public sealed class LauncherProfile
