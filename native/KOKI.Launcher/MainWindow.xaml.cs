@@ -2,7 +2,10 @@ using CmlLib.Core;
 using CmlLib.Core.Auth;
 using CmlLib.Core.Auth.Microsoft;
 using CmlLib.Core.ProcessBuilder;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -11,13 +14,16 @@ namespace KOKI.Launcher;
 
 public partial class MainWindow : Window
 {
-    private const string MinecraftVersion = "1.21.11";
     private readonly string _dataDirectory;
-    private readonly string _gameDirectory;
+    private readonly string _profilesFile;
     private readonly string _logFile;
+    private readonly List<LauncherProfile> _profiles;
+    private readonly ObservableCollection<string> _versions = [];
     private JELoginHandler? _loginHandler;
     private MSession? _session;
+    private LauncherProfile? _activeProfile;
     private bool _busy;
+    private bool _loadingProfile;
     private int _maximumRamMb = 4096;
 
     public MainWindow()
@@ -27,11 +33,194 @@ public partial class MainWindow : Window
         _dataDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "KOKI Launcher");
-        _gameDirectory = Path.Combine(_dataDirectory, "game");
+        _profilesFile = Path.Combine(_dataDirectory, "profiles.json");
         _logFile = Path.Combine(_dataDirectory, "logs", "native-launcher.log");
+
+        Directory.CreateDirectory(_dataDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(_logFile)!);
-        Directory.CreateDirectory(_gameDirectory);
-        WriteLog("KOKI Native preview started.");
+
+        _profiles = ProfileStore.Load(_profilesFile);
+        foreach (var profile in _profiles)
+            EnsureProfileDirectory(profile);
+
+        ProfileCombo.ItemsSource = _profiles;
+        VersionCombo.ItemsSource = _versions;
+        ProfileCombo.SelectedIndex = 0;
+        RamCombo.SelectedIndex = 1;
+
+        var totalRamGb = Math.Max(1, (long)(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024d / 1024d / 1024d));
+        SystemInfoText.Text = $"Windows x64  ·  {Environment.ProcessorCount} CPU threads  ·  {totalRamGb} GB RAM";
+        RamHintText.Text = $"الجهاز يتيح للتطبيق قرابة {totalRamGb} GB من الذاكرة.";
+
+        WriteLog("KOKI Native launcher started.");
+        RefreshLogPreview();
+
+        Loaded += async (_, _) => await RefreshVersionsAsync();
+    }
+
+    private string GetProfileGameDirectory(LauncherProfile profile)
+    {
+        return Path.Combine(_dataDirectory, "Profiles", profile.Id, "game");
+    }
+
+    private void EnsureProfileDirectory(LauncherProfile profile)
+    {
+        profile.GameDirectory = GetProfileGameDirectory(profile);
+        Directory.CreateDirectory(profile.GameDirectory);
+    }
+
+    private void ApplyProfile(LauncherProfile profile)
+    {
+        _loadingProfile = true;
+        _activeProfile = profile;
+        EnsureProfileDirectory(profile);
+        ProfilePathText.Text = profile.GameDirectory;
+        VersionCombo.Text = profile.Version;
+        _maximumRamMb = profile.RamMb;
+
+        for (var i = 0; i < RamCombo.Items.Count; i++)
+        {
+            if (RamCombo.Items[i] is ComboBoxItem item &&
+                int.TryParse(item.Tag?.ToString(), out var ram) &&
+                ram == profile.RamMb)
+            {
+                RamCombo.SelectedIndex = i;
+                break;
+            }
+        }
+
+        _loadingProfile = false;
+        SaveProfiles();
+        WriteLog($"Selected profile: {profile.Name}.");
+    }
+
+    private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingProfile || ProfileCombo.SelectedItem is not LauncherProfile profile)
+            return;
+
+        ApplyProfile(profile);
+    }
+
+    private void VersionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingProfile || _activeProfile is null)
+            return;
+
+        var selected = VersionCombo.SelectedItem as string;
+        var version = string.IsNullOrWhiteSpace(selected) ? VersionCombo.Text.Trim() : selected;
+        if (string.IsNullOrWhiteSpace(version))
+            return;
+
+        _activeProfile.Version = version;
+        SaveProfiles();
+    }
+
+    private void RamCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingProfile || _activeProfile is null ||
+            RamCombo.SelectedItem is not ComboBoxItem item ||
+            !int.TryParse(item.Tag?.ToString(), out var value))
+            return;
+
+        _maximumRamMb = value;
+        _activeProfile.RamMb = value;
+        SaveProfiles();
+    }
+
+    private void CreateProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var name = NewProfileNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show("اكتب اسمًا للملف الشخصي أولاً.", "KOKI CLIENT",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (_profiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            MessageBox.Show("يوجد ملف شخصي بهذا الاسم بالفعل.", "KOKI CLIENT",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var profile = new LauncherProfile
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Name = name,
+            Version = string.IsNullOrWhiteSpace(VersionCombo.Text) ? "1.21.11" : VersionCombo.Text.Trim(),
+            RamMb = _maximumRamMb
+        };
+
+        EnsureProfileDirectory(profile);
+        _profiles.Add(profile);
+        SaveProfiles();
+        ProfileCombo.Items.Refresh();
+        ProfileCombo.SelectedItem = profile;
+        NewProfileNameBox.Clear();
+        WriteLog($"Created profile: {profile.Name}.");
+    }
+
+    private async void RefreshVersions_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshVersionsAsync();
+    }
+
+    private async Task RefreshVersionsAsync()
+    {
+        if (_busy || _activeProfile is null)
+            return;
+
+        SetBusy(true);
+        StatusText.Text = "يتم تحميل قائمة إصدارات Minecraft الرسمية...";
+        ProgressMessage.Text = "الاتصال بخوادم بيانات Minecraft.";
+        try
+        {
+            var launcher = CreateMinecraftLauncher();
+            var available = await launcher.GetAllVersionsAsync();
+            var names = available
+                .Select(v => v.Name)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var preferred = names.Where(n =>
+                n.StartsWith("1.", StringComparison.OrdinalIgnoreCase) &&
+                !n.Contains("-").ToString().Equals("never", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            _versions.Clear();
+            foreach (var name in preferred)
+                _versions.Add(name);
+
+            if (!_versions.Contains("1.21.11"))
+                _versions.Insert(0, "1.21.11");
+
+            var current = _activeProfile.Version;
+            VersionCombo.Text = _versions.Contains(current) ? current : "1.21.11";
+            _activeProfile.Version = VersionCombo.Text;
+            SaveProfiles();
+
+            StatusText.Text = $"تم تحميل {names.Count:N0} إصدارًا من القائمة الرسمية.";
+            ProgressMessage.Text = "اختر الإصدار الذي تريد تثبيته أو تشغيله.";
+            WriteLog($"Loaded {names.Count} Minecraft version entries.");
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "تعذر تحميل قائمة الإصدارات. تحقق من الإنترنت.";
+            ProgressMessage.Text = ex.Message;
+            WriteException("Version refresh failed", ex);
+            if (!_versions.Contains("1.21.11"))
+                _versions.Insert(0, "1.21.11");
+            VersionCombo.Text = _activeProfile.Version;
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshLogPreview();
+        }
     }
 
     private async void LoginButton_Click(object sender, RoutedEventArgs e)
@@ -46,22 +235,23 @@ public partial class MainWindow : Window
         try
         {
             _loginHandler ??= new JELoginHandlerBuilder().Build();
-            var account = _loginHandler.AccountManager.NewAccount();
-            _session = await _loginHandler.AuthenticateInteractively(account);
-
-            PlayerText.Text = _session.Username;
-            StatusText.Text = "تم تسجيل الدخول. يمكنك تجربة تشغيل Minecraft.";
-            ProgressMessage.Text = "الحساب جاهز.";
+            _session = await _loginHandler.AuthenticateInteractively();
+            HeaderAccountText.Text = _session.Username;
+            LoginButton.Content = "تسجيل الدخول مجددًا";
+            PlayButton.IsEnabled = true;
+            StatusText.Text = $"تم تسجيل الدخول باسم {_session.Username}.";
+            ProgressMessage.Text = "الحساب جاهز لتشغيل Minecraft.";
             WriteLog($"Microsoft sign-in completed for {_session.Username}.");
         }
         catch (Exception ex)
         {
             _session = null;
+            HeaderAccountText.Text = "غير مسجّل";
             StatusText.Text = "تعذر تسجيل الدخول. راجع سجل التشخيص.";
             ProgressMessage.Text = ex.Message;
             WriteException("Microsoft sign-in failed", ex);
             MessageBox.Show(
-                "لم يكتمل تسجيل الدخول. تأكد من اتصال الإنترنت وأن حساب Microsoft يملك Minecraft: Java Edition.\n\n" + ex.Message,
+                "لم يكتمل تسجيل الدخول. تأكد من اتصال الإنترنت وأن الحساب يملك Minecraft: Java Edition.\n\n" + ex.Message,
                 "KOKI CLIENT — تسجيل الدخول",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -69,73 +259,121 @@ public partial class MainWindow : Window
         finally
         {
             SetBusy(false);
+            RefreshLogPreview();
+        }
+    }
+
+    private async void InstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        await InstallSelectedVersionAsync();
+    }
+
+    private async Task<bool> InstallSelectedVersionAsync()
+    {
+        if (_busy || _activeProfile is null)
+            return false;
+
+        var version = GetSelectedVersion();
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            StatusText.Text = "اختر إصدار Minecraft أولاً.";
+            return false;
+        }
+
+        SetBusy(true);
+        InstallProgress.Value = 0;
+        ProgressPercentText.Text = "0%";
+        StatusText.Text = $"يتم تثبيت أو إصلاح Minecraft {version}...";
+        ProgressMessage.Text = "يتم فحص الملفات وتنزيل الناقص أو التالف.";
+
+        try
+        {
+            var launcher = CreateMinecraftLauncher();
+            AttachProgressEvents(launcher);
+
+            await launcher.InstallAsync(version);
+
+            InstallProgress.Value = 100;
+            ProgressPercentText.Text = "100%";
+            StatusText.Text = $"تم تجهيز Minecraft {version} بنجاح.";
+            ProgressMessage.Text = "كل الملفات المطلوبة جاهزة.";
+            WriteLog($"Install/repair finished for {version} in profile {_activeProfile.Name}.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "فشل تثبيت الملفات. افتح سجل التشخيص لمعرفة السبب.";
+            ProgressMessage.Text = ex.Message;
+            WriteException("Minecraft install/repair failed", ex);
+            MessageBox.Show(
+                "تعذر تجهيز ملفات Minecraft. تحقق من الإنترنت ومساحة التخزين، ثم راجع سجل KOKI.\n\n" + ex.Message,
+                "KOKI CLIENT — فشل التثبيت",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return false;
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshLogPreview();
         }
     }
 
     private async void PlayButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_busy)
-            return;
-
         if (_session is null)
         {
-            StatusText.Text = "سجّل الدخول أولاً.";
+            MessageBox.Show("سجّل الدخول بحساب Microsoft أولاً.", "KOKI CLIENT",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (_busy || _activeProfile is null)
+            return;
+
+        var version = GetSelectedVersion();
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            StatusText.Text = "اختر إصدار Minecraft أولاً.";
             return;
         }
 
         SetBusy(true);
         InstallProgress.Value = 0;
         ProgressPercentText.Text = "0%";
-        StatusText.Text = "يتم تجهيز Minecraft...";
-        ProgressMessage.Text = "قد يستغرق التحميل الأول وقتاً حسب سرعة الإنترنت.";
+        StatusText.Text = $"يتم تجهيز Minecraft {version} للتشغيل...";
+        ProgressMessage.Text = "سيتم فحص الملفات وتنزيل الناقص قبل تشغيل اللعبة.";
 
         try
         {
-            var minecraftPath = new MinecraftPath(_gameDirectory);
-            var launcher = new MinecraftLauncher(minecraftPath);
+            var launcher = CreateMinecraftLauncher();
+            AttachProgressEvents(launcher);
 
-            launcher.FileProgressChanged += (_, args) =>
-            {
-                Dispatcher.Invoke(() =>
-                    ProgressMessage.Text = $"{args.EventType}: {args.Name}");
-            };
+            await launcher.InstallAsync(version);
 
-            launcher.ByteProgressChanged += (_, args) =>
-            {
-                if (args.TotalBytes <= 0)
-                    return;
-
-                var percent = Math.Clamp((double)args.ProgressedBytes / args.TotalBytes * 100d, 0d, 100d);
-                Dispatcher.Invoke(() =>
-                {
-                    InstallProgress.Value = percent;
-                    ProgressPercentText.Text = $"{percent:0}%";
-                });
-            };
-
-            WriteLog($"Starting Minecraft {MinecraftVersion}; RAM={_maximumRamMb} MB.");
-            var launchOptions = new MLaunchOption
+            ProgressMessage.Text = "اكتمل فحص الملفات. يتم تشغيل Minecraft...";
+            var options = new MLaunchOption
             {
                 Session = _session,
                 MaximumRamMb = _maximumRamMb
             };
 
-            var process = await launcher.InstallAndBuildProcessAsync(MinecraftVersion, launchOptions);
+            var process = await launcher.BuildProcessAsync(version, options);
             process.Start();
 
             InstallProgress.Value = 100;
             ProgressPercentText.Text = "100%";
-            StatusText.Text = "تم تشغيل Minecraft.";
+            StatusText.Text = $"تم تشغيل Minecraft {version}.";
             ProgressMessage.Text = "اللعبة تعمل في نافذتها الخاصة.";
-            WriteLog("Minecraft process started.");
+            WriteLog($"Minecraft {version} started. RAM={_maximumRamMb} MB; profile={_activeProfile.Name}.");
         }
         catch (Exception ex)
         {
-            StatusText.Text = "تعذر تشغيل Minecraft. راجع سجل التشخيص.";
+            StatusText.Text = "تعذر تشغيل Minecraft. افتح سجل التشخيص.";
             ProgressMessage.Text = ex.Message;
             WriteException("Minecraft launch failed", ex);
             MessageBox.Show(
-                "تعذر تثبيت أو تشغيل Minecraft 1.21.11. قد تحتاج هذه النسخة من محرك .NET إلى اختبار توافق إضافي. أرسل سجل native-launcher.log للدعم.\n\n" + ex.Message,
+                "تعذر تشغيل Minecraft. قد تحتاج نسخة المحرك إلى اختبار إضافي مع هذا الإصدار.\n\n" + ex.Message,
                 "KOKI CLIENT — خطأ التشغيل",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -143,38 +381,183 @@ public partial class MainWindow : Window
         finally
         {
             SetBusy(false);
+            RefreshLogPreview();
         }
     }
 
-    private void RamCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private MinecraftLauncher CreateMinecraftLauncher()
     {
-        if (RamValueText is null)
+        if (_activeProfile is null)
+            throw new InvalidOperationException("No active profile selected.");
+
+        EnsureProfileDirectory(_activeProfile);
+        var path = new MinecraftPath(_activeProfile.GameDirectory);
+        return new MinecraftLauncher(path);
+    }
+
+    private void AttachProgressEvents(MinecraftLauncher launcher)
+    {
+        launcher.FileProgressChanged += (_, args) =>
+        {
+            Dispatcher.Invoke(() =>
+            {
+                ProgressMessage.Text = $"{args.EventType}: {args.Name}";
+            });
+        };
+
+        launcher.ByteProgressChanged += (_, args) =>
+        {
+            if (args.TotalBytes <= 0)
+                return;
+
+            var percent = Math.Clamp(
+                (double)args.ProgressedBytes / args.TotalBytes * 100d,
+                0d, 100d);
+
+            Dispatcher.Invoke(() =>
+            {
+                InstallProgress.Value = percent;
+                ProgressPercentText.Text = $"{percent:0}%";
+            });
+        };
+    }
+
+    private string GetSelectedVersion()
+    {
+        var selected = VersionCombo.SelectedItem as string;
+        return (string.IsNullOrWhiteSpace(selected) ? VersionCombo.Text : selected)?.Trim() ?? "";
+    }
+
+    private void OpenGameFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProfile is null)
             return;
 
-        if (RamCombo.SelectedItem is ComboBoxItem item &&
-            int.TryParse(item.Tag?.ToString(), out var value))
+        EnsureProfileDirectory(_activeProfile);
+        OpenInExplorer(_activeProfile.GameDirectory);
+    }
+
+    private void OpenLogs_Click(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_logFile)!);
+        OpenInExplorer(Path.GetDirectoryName(_logFile)!);
+    }
+
+    private static void OpenInExplorer(string path)
+    {
+        if (!Directory.Exists(path))
+            Directory.CreateDirectory(path);
+
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"")
         {
-            _maximumRamMb = value;
-            RamValueText.Text = item.Content?.ToString() ?? "4 GB";
-        }
+            UseShellExecute = true
+        });
     }
 
     private void SetBusy(bool value)
     {
         _busy = value;
-        LoginButton.IsEnabled = !value && _session is null;
+        LoginButton.IsEnabled = !value;
         PlayButton.IsEnabled = !value && _session is not null;
-        Mouse.OverrideCursor = value ? System.Windows.Input.Cursors.Wait : null;
+        InstallButton.IsEnabled = !value;
+        RepairButton.IsEnabled = !value;
+        ProfileCombo.IsEnabled = !value;
+        VersionCombo.IsEnabled = !value;
+        RamCombo.IsEnabled = !value;
+        NewProfileNameBox.IsEnabled = !value;
+    }
+
+    private void SaveProfiles()
+    {
+        try
+        {
+            ProfileStore.Save(_profilesFile, _profiles);
+        }
+        catch (Exception ex)
+        {
+            WriteException("Saving profiles failed", ex);
+        }
     }
 
     private void WriteLog(string message)
     {
         var line = $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}] {message}";
         File.AppendAllText(_logFile, line + Environment.NewLine);
+        RefreshLogPreview();
     }
 
     private void WriteException(string title, Exception exception)
     {
         WriteLog(title + Environment.NewLine + exception);
+    }
+
+    private void RefreshLogPreview()
+    {
+        if (!File.Exists(_logFile))
+        {
+            LogPreview.Text = "لا توجد سجلات بعد.";
+            return;
+        }
+
+        try
+        {
+            var lines = File.ReadAllLines(_logFile);
+            LogPreview.Text = string.Join(Environment.NewLine, lines.TakeLast(8));
+            LogPreview.ScrollToEnd();
+        }
+        catch
+        {
+            LogPreview.Text = "تعذر قراءة سجل التشخيص.";
+        }
+    }
+}
+
+public sealed class LauncherProfile
+{
+    public string Id { get; set; } = "default";
+    public string Name { get; set; } = "Default";
+    public string Version { get; set; } = "1.21.11";
+    public int RamMb { get; set; } = 4096;
+    public string GameDirectory { get; set; } = "";
+}
+
+internal static class ProfileStore
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    public static List<LauncherProfile> Load(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                var loaded = JsonSerializer.Deserialize<List<LauncherProfile>>(File.ReadAllText(path), Options);
+                if (loaded is { Count: > 0 })
+                    return loaded;
+            }
+        }
+        catch
+        {
+            // Keep the damaged file for user recovery; start with a fresh in-memory default profile.
+        }
+
+        var profiles = new List<LauncherProfile>
+        {
+            new() { Id = "default", Name = "Default", Version = "1.21.11", RamMb = 4096 }
+        };
+        Save(path, profiles);
+        return profiles;
+    }
+
+    public static void Save(string path, List<LauncherProfile> profiles)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(profiles, Options));
+        File.Move(temp, path, true);
     }
 }
