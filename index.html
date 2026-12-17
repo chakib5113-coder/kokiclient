@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="description" content="KOKI CLIENT — لانشر ماينكرافت بهوية برتقالية وتحكم بالأداء والتخصيص. نسخة Windows x64.">
+<meta property="og:title" content="KOKI CLIENT — العب بطريقتك">
+<meta property="og:description" content="لانشر Minecraft من KOKI. أداء، ملفات شخصية، وتخصيص في مكان واحد.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="icon" href="assets/koki-cookie.svg" type="image/svg+xml">
+<title>KOKI CLIENT — العب بطريقتك</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--panel:#141417;--panel2:#1b1b20;--text:#f5f1eb;--muted:#aaa39a;--orange:#ff7a1a;--orange2:#ff9a42;--line:#ffffff17;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:100px}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#4b210d55,transparent 35%),radial-gradient(ellipse at 0% 40%,#ff7a1a0b,transparent 33%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}a{color:inherit;text-decoration:none}button{font:inherit}.shell{width:min(var(--max),calc(100% - 44px));margin-inline:auto}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px max(22px,calc((100vw - var(--max))/2));background:#0b0b0de8;border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:11px;direction:ltr}.brand img{width:42px;height:42px;filter:drop-shadow(0 0 20px #ff791a55)}.brand strong{font-size:16px;letter-spacing:.12em}.brand strong span{color:var(--orange)}
+nav{display:flex;gap:30px;color:#c9c2b8;font-size:13px}nav a:hover{color:var(--orange2)}.actions{display:flex;gap:10px;align-items:center}.lang{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer}.small-cta{background:var(--orange);color:#201006;padding:9px 15px;border-radius:10px;font-weight:900;font-size:12px}
+.hero{position:relative;isolation:isolate;overflow:hidden;margin-top:26px;min-height:530px;border:1px solid #ff9b4b35;border-radius:30px;background:linear-gradient(120deg,#17110d 0%,#19110d 40%,#27150c 100%);display:flex;align-items:center}
+.hero:before{content:"";position:absolute;inset:-20%;z-index:-1;background:radial-gradient(circle at 76% 48%,#ff811e44 0 4%,transparent 27%),radial-gradient(circle at 78% 45%,#ff8c2630 0 13%,transparent 34%),linear-gradient(135deg,transparent 50%,#ff8b1715 50% 52%,transparent 52%);transform:rotate(-6deg)}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.23;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,black,transparent)}
+.hero-content{max-width:700px;padding:70px 7%}.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--orange2);font-size:12px;font-weight:900;letter-spacing:.08em}.dot{width:8px;height:8px;border-radius:50%;background:#62d88d;box-shadow:0 0 0 5px #62d88d20}
+h1{font-size:clamp(48px,7vw,82px);line-height:1.08;letter-spacing:-.05em;margin:22px 0 15px;font-weight:950}h1 em{font-style:normal;color:var(--orange);text-shadow:0 10px 40px #ff771c55}.hero p{max-width:580px;color:#d2c9bd;font-size:17px;margin:0 0 27px}.hero-actions{display:flex;flex-wrap:wrap;gap:12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:16px;padding:13px 19px;border-radius:11px;font-size:13px;font-weight:900;transition:transform .2s,filter .2s}.btn:hover{transform:translateY(-3px);filter:brightness(1.08)}.primary{background:var(--orange);color:#201006;box-shadow:0 12px 35px #ff7a1a35}.secondary{border:1px solid #ffffff30;background:#0e0d0c77;color:white}.hero-meta{display:flex;gap:13px;align-items:center;margin-top:34px;color:#d2c7ba;font-size:11px;font-weight:800;letter-spacing:.07em}.sep{width:24px;height:1px;background:var(--orange)}
+.cookie-showcase{position:absolute;left:7%;bottom:60px;width:180px;height:180px;display:grid;place-items:center;filter:drop-shadow(0 20px 55px #ff741c66);transform:rotate(-10deg)}.cookie-showcase img{width:100%;height:100%}
+.section{padding:90px 0 15px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px}.kicker{color:var(--orange2);font-weight:900;font-size:11px;letter-spacing:.12em}.section h2{font-size:clamp(30px,4vw,45px);letter-spacing:-.04em;line-height:1.2;margin:6px 0}.section h2 span{color:var(--orange)}.lead{font-size:14px;color:var(--muted);margin:0}.status-pill{border:1px solid #ff8b3940;background:#ff8b3910;color:#ffc08e;padding:9px 12px;border-radius:30px;font-size:11px;font-weight:800;white-space:nowrap}
+.download-grid{display:grid;grid-template-columns:minmax(0,650px);gap:15px}.download-card{position:relative;overflow:hidden;border:1px solid #ff934139;border-radius:20px;background:linear-gradient(145deg,#201914,#131316 72%);padding:27px}.download-card:before{content:"";position:absolute;inset:auto -50px -100px auto;width:270px;height:270px;border-radius:50%;background:#ff7a1a12;filter:blur(8px)}.card-top{display:flex;justify-content:space-between;align-items:center}.windows-mark{width:43px;height:43px;display:grid;grid-template-columns:repeat(2,18px);grid-template-rows:repeat(2,18px);gap:3px;transform:skewY(-7deg)}.windows-mark i{background:var(--orange);border-radius:2px}.tag{border:1px solid #ff9c4b44;color:#ffb579;background:#ff7a1a12;padding:5px 10px;border-radius:30px;font-size:10px;font-weight:900}
+.download-card h3{font-size:26px;margin:18px 0 0}.download-card .muted{color:var(--muted);font-size:13px;margin:3px 0 0}.release-row{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.release-name{font-size:13px;font-weight:900}.release-name small{display:block;color:var(--muted);font-weight:500;font-size:11px}.download-btn{display:inline-flex;align-items:center;justify-content:center;gap:16px;border:0;border-radius:10px;background:#363337;color:#8f8985;padding:11px 17px;font-size:12px;font-weight:900;cursor:not-allowed}.download-btn.ready{background:var(--orange);color:#201006;cursor:pointer}.notice{font-size:11px;color:#d1a985;margin-top:15px;max-width:590px}.hash{margin-top:15px;background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:10px;color:#a9a39b;overflow-wrap:anywhere}.hash b{display:block;color:#e8d7c7;margin-bottom:4px}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:27px}.feature{padding:23px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#19191d,#111114);min-height:190px}.feature-icon{font-size:25px;color:var(--orange);margin-bottom:14px}.feature small{font-size:9px;letter-spacing:.15em;color:#a9a198;font-weight:900}.feature h3{margin:8px 0;font-size:19px}.feature p{font-size:12px;color:var(--muted);margin:0}
+.trust{display:grid;grid-template-columns:76px 1fr 1fr;align-items:center;gap:23px;margin-top:80px;padding:28px;border:1px solid #ff87312c;border-radius:20px;background:radial-gradient(circle at 0 0,#ff7a1a18,transparent 40%),#151416}.trust-mark{width:65px;height:65px;border-radius:18px;background:linear-gradient(145deg,#ffae59,#ed6813);display:grid;place-items:center;color:#201109;font-weight:1000;font-size:30px}.trust h3{margin:0 0 5px}.trust p{font-size:12px;color:var(--muted);margin:0}.trust-list{display:grid;gap:9px;font-size:12px}.trust-list b{color:var(--orange);margin-inline-end:9px}
+.faq{padding:80px 0 90px}.faq-list{border-top:1px solid var(--line)}details{border-bottom:1px solid var(--line);padding:17px 0}summary{cursor:pointer;font-size:14px;font-weight:850;list-style:none;display:flex;justify-content:space-between;gap:15px}summary:after{content:"+";font-size:21px;color:var(--orange)}details[open] summary:after{content:"−"}details p{font-size:12px;color:var(--muted);max-width:800px;margin:10px 0 0}
+.footer{border-top:1px solid var(--line);padding:25px 0 35px;display:flex;justify-content:space-between;align-items:center;gap:16px;color:#938d84;font-size:10px}.footer-brand{display:flex;align-items:center;gap:9px;direction:ltr}.footer-brand img{width:34px;height:34px}.footer-brand strong{color:#eee;letter-spacing:.1em}.footer-note{display:flex;gap:16px}
+@media(max-width:760px){nav{display:none}.hero{min-height:560px}.hero-content{padding:50px 7%;width:100%}.cookie-showcase{width:120px;height:120px;bottom:30px;left:7%}.section{padding-top:70px}.section-head{align-items:flex-start;flex-direction:column}.feature-grid{grid-template-columns:1fr}.trust{grid-template-columns:1fr;gap:14px}.trust-mark{width:55px;height:55px}.footer{flex-direction:column;align-items:flex-start}.topbar{padding-inline:16px}.shell{width:calc(100% - 28px)}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="#top" aria-label="KOKI home"><img src="assets/koki-cookie.svg" alt=""><strong>KOKI<span>CLIENT</span></strong></a>
+ <nav aria-label="Main navigation"><a href="#features" data-ar="المميزات" data-en="Features">المميزات</a><a href="#downloads" data-ar="التحميل" data-en="Downloads">التحميل</a><a href="#faq" data-ar="الأسئلة" data-en="FAQ">الأسئلة</a></nav>
+ <div class="actions"><button class="lang" id="lang" type="button">EN</button><a class="small-cta" href="#downloads" data-ar="تنزيل KOKI" data-en="Get KOKI">تنزيل KOKI</a></div>
+</header>
+<main id="top" class="shell">
+ <section class="hero">
+  <div class="hero-content">
+   <div class="eyebrow"><span class="dot"></span><span data-ar="إصدار تجريبي · Windows x64" data-en="PUBLIC BETA · WINDOWS x64">إصدار تجريبي · Windows x64</span></div>
+   <h1 data-ar="ماينكرافت،<br><em>على طريقتك.</em>" data-en="Minecraft,<br><em>your way.</em>">ماينكرافت،<br><em>على طريقتك.</em></h1>
+   <p data-ar="لانشر KOKI يجمع أدوات الأداء والملفات الشخصية والتخصيص في تجربة واحدة، بهوية برتقالية صُممت للاعبين." data-en="KOKI brings performance tools, separate profiles, and customization into one clean launcher — made for players.">لانشر KOKI يجمع أدوات الأداء والملفات الشخصية والتخصيص في تجربة واحدة، بهوية برتقالية صُممت للاعبين.</p>
+   <div class="hero-actions"><a class="btn primary" href="#downloads"><span data-ar="اعرف طريقة التحميل" data-en="How to download">اعرف طريقة التحميل</span><span>↙</span></a><a class="btn secondary" href="#features" data-ar="اكتشف المميزات" data-en="Explore features">اكتشف المميزات</a></div>
+   <div class="hero-meta"><span>KOKI CLIENT</span><span class="sep"></span><span>VERSION 1.7.0</span><span class="sep"></span><span>WINDOWS ONLY</span></div>
+  </div>
+  <div class="cookie-showcase"><img src="assets/koki-cookie.svg" alt="KOKI cookie logo"></div>
+ </section>
+
+ <section class="section" id="downloads">
+  <div class="section-head"><div><div class="kicker" data-ar="ابدأ من هنا" data-en="GET STARTED">ابدأ من هنا</div><h2 data-ar="تنزيل KOKI<span>.</span>" data-en="Get KOKI<span>.</span>">تنزيل KOKI<span>.</span></h2><p class="lead" data-ar="الإصدار الحالي مخصص لأجهزة Windows بنواة 64-bit." data-en="The current build is for 64-bit Windows PCs.">الإصدار الحالي مخصص لأجهزة Windows بنواة 64-bit.</p></div><span class="status-pill" data-ar="الإصدار 1.7.0 · تجريبي" data-en="Version 1.7.0 · Beta">الإصدار 1.7.0 · تجريبي</span></div>
+  <div class="download-grid">
+   <article class="download-card">
+    <div class="card-top"><div class="windows-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="tag" data-ar="Windows فقط حالياً" data-en="WINDOWS ONLY">Windows فقط حالياً</span></div>
+    <h3>Windows 10 / 11</h3>
+    <p class="muted" data-ar="x64 · يتطلب اتصال إنترنت عند التثبيت الأول" data-en="x64 · Internet required for the first installation">x64 · يتطلب اتصال إنترنت عند التثبيت الأول</p>
+    <div class="release-row">
+     <div class="release-name"><span data-ar="KOKI CLIENT 1.7.0" data-en="KOKI CLIENT 1.7.0">KOKI CLIENT 1.7.0</span><small id="packageInfo" data-ar="حزمة ZIP · 6.93 MB" data-en="ZIP package · 6.93 MB">حزمة ZIP · 6.93 MB</small></div>
+     <a id="downloadButton" class="download-btn" href="#" aria-disabled="true" tabindex="-1"><span data-ar="الرابط قيد النشر" data-en="Link not published">الرابط قيد النشر</span> ↓</a>
+    </div>
+    <p class="notice" id="downloadNotice" data-ar="زر التحميل سيتفعّل بعد رفع ملف ZIP إلى المستودع. الحزمة ليست EXE مستقلاً: فكّ الضغط ثم شغّل KOKI-CLIENT-SETUP.bat. لا توجد حالياً نسخ macOS أو Linux." data-en="The download button will activate after the ZIP is uploaded to the repository. This is not a standalone EXE: extract it, then run KOKI-CLIENT-SETUP.bat. macOS and Linux builds are not available yet.">زر التحميل سيتفعّل بعد رفع ملف ZIP إلى المستودع. الحزمة ليست EXE مستقلاً: فكّ الضغط ثم شغّل KOKI-CLIENT-SETUP.bat. لا توجد حالياً نسخ macOS أو Linux.</p>
+    <div class="hash"><b data-ar="بصمة SHA-256 للحزمة" data-en="Package SHA-256">بصمة SHA-256 للحزمة</b><code id="hashValue">3fe75f6f3584f41ee618fae05ee6266810bc0b1ac903646334c6b7e4d9a53ba3</code></div>
+   </article>
+  </div>
+ </section>
+
+ <section class="section" id="features">
+  <div class="kicker" data-ar="مصمم حول تجربة اللعب" data-en="BUILT AROUND THE GAME">مصمم حول تجربة اللعب</div>
+  <h2 data-ar="كل شيء في مكانه<span>.</span>" data-en="Everything in its place<span>.</span>">كل شيء في مكانه<span>.</span></h2>
+  <p class="lead" data-ar="أدوات تساعدك تنظّم وتضبط تجربة Minecraft من مكان واحد." data-en="Tools to organize and tune your Minecraft experience in one place.">أدوات تساعدك تنظّم وتضبط تجربة Minecraft من مكان واحد.</p>
+  <div class="feature-grid">
+   <article class="feature"><div class="feature-icon">◉</div><small>01 / PERFORMANCE</small><h3 data-ar="مركز الأداء" data-en="Performance Center">مركز الأداء</h3><p data-ar="أوضاع توفير الموارد والمتوازن والسينمائي لضبط التجربة حسب جهازك." data-en="Resource-saving, balanced, and cinematic modes to tune the experience.">أوضاع توفير الموارد والمتوازن والسينمائي لضبط التجربة حسب جهازك.</p></article>
+   <article class="feature"><div class="feature-icon">▦</div><small>02 / PROFILES</small><h3 data-ar="ملفات منفصلة" data-en="Separate profiles">ملفات منفصلة</h3><p data-ar="تنظيم نسخ اللعبة والإعدادات والعوالم دون خلط بيانات كل تجربة." data-en="Keep game versions, settings, and worlds organized between profiles.">تنظيم نسخ اللعبة والإعدادات والعوالم دون خلط بيانات كل تجربة.</p></article>
+   <article class="feature"><div class="feature-icon">✧</div><small>03 / TOOLS</small><h3 data-ar="أدوات وتشخيص" data-en="Tools & diagnostics">أدوات وتشخيص</h3><p data-ar="فحص التشغيل والسجلات وتنظيف الكاش دون حذف العوالم أو الملفات الشخصية." data-en="Startup checks, logs, and cache cleanup without deleting worlds or profiles.">فحص التشغيل والسجلات وتنظيف الكاش دون حذف العوالم أو الملفات الشخصية.</p></article>
+  </div>
+ </section>
+
+ <section class="trust">
+  <div class="trust-mark">K✓</div><div><div class="kicker" data-ar="الشفافية أولاً" data-en="TRANSPARENCY FIRST">الشفافية أولاً</div><h3 data-ar="تحقق قبل التثبيت." data-en="Verify before installing.">تحقق قبل التثبيت.</h3><p data-ar="هذه الصفحة ثابتة ولا تطلب كلمة مرور Microsoft. تحقّق من بصمة SHA-256 قبل تشغيل أي حزمة." data-en="This is a static site and never asks for your Microsoft password. Verify the SHA-256 checksum before running a package.">هذه الصفحة ثابتة ولا تطلب كلمة مرور Microsoft. تحقّق من بصمة SHA-256 قبل تشغيل أي حزمة.</p></div>
+  <div class="trust-list"><div><b>01</b><span data-ar="روابط تنزيل رسمية" data-en="Official download links">روابط تنزيل رسمية</span></div><div><b>02</b><span data-ar="بصمة SHA-256" data-en="SHA-256 checksum">بصمة SHA-256</span></div><div><b>03</b><span data-ar="سجل تغييرات واضح" data-en="Clear changelog">سجل تغييرات واضح</span></div></div>
+ </section>
+
+ <section class="faq" id="faq">
+  <div class="kicker" data-ar="قبل التثبيت" data-en="BEFORE INSTALLING">قبل التثبيت</div><h2 class="section" style="padding:4px 0 22px" data-ar="أسئلة شائعة<span>.</span>" data-en="FAQ<span>.</span>">أسئلة شائعة<span>.</span></h2>
+  <div class="faq-list">
+   <details><summary data-ar="هل KOKI مجاني؟" data-en="Is KOKI free?">هل KOKI مجاني؟</summary><p data-ar="الموقع والحزمة التجريبية الحالية متاحان دون رسوم. قد تنطبق حدود خدمات الاستضافة أو التنزيل حسب مزوّد الخدمة." data-en="The website and current beta package are offered at no charge. Hosting or download-provider limits may apply.">الموقع والحزمة التجريبية الحالية متاحان دون رسوم. قد تنطبق حدود خدمات الاستضافة أو التنزيل حسب مزوّد الخدمة.</p></details>
+   <details><summary data-ar="كيف أثبّت KOKI؟" data-en="How do I install KOKI?">كيف أثبّت KOKI؟</summary><p data-ar="نزّل ملف ZIP، فكّ ضغطه إلى مجلد عادي، ثم شغّل KOKI-CLIENT-SETUP.bat. التثبيت الأول يحتاج اتصال إنترنت." data-en="Download the ZIP, extract it to a normal folder, then run KOKI-CLIENT-SETUP.bat. Internet is required for the first setup.">نزّل ملف ZIP، فكّ ضغطه إلى مجلد عادي، ثم شغّل KOKI-CLIENT-SETUP.bat. التثبيت الأول يحتاج اتصال إنترنت.</p></details>
+   <details><summary data-ar="ما أنظمة التشغيل المدعومة؟" data-en="Which operating systems are supported?">ما أنظمة التشغيل المدعومة؟</summary><p data-ar="حالياً Windows 10 64-bit إصدار 1809 أو أحدث، وWindows 11 64-bit. دعم Linux وmacOS مؤجل." data-en="Currently Windows 10 64-bit version 1809 or newer, and Windows 11 64-bit. Linux and macOS are deferred.">حالياً Windows 10 64-bit إصدار 1809 أو أحدث، وWindows 11 64-bit. دعم Linux وmacOS مؤجل.</p></details>
+   <details><summary data-ar="هل هذه نسخة EXE مستقلة؟" data-en="Is this a standalone EXE?">هل هذه نسخة EXE مستقلة؟</summary><p data-ar="لا. النسخة الحالية ZIP يحتوي على ملفات التثبيت والتشغيل. شغّل ملف BAT بعد فك الضغط." data-en="No. The current release is a ZIP containing setup and launcher files. Run the BAT file after extracting.">لا. النسخة الحالية ZIP يحتوي على ملفات التثبيت والتشغيل. شغّل ملف BAT بعد فك الضغط.</p></details>
+  </div>
+ </section>
+</main>
+<footer class="footer shell"><div class="footer-brand"><img src="assets/koki-cookie.svg" alt=""><strong>KOKI CLIENT</strong></div><span>© <span id="year"></span> KOKI CLIENT</span><span class="footer-note"><a href="#downloads" data-ar="التنزيلات" data-en="Downloads">التنزيلات</a><a href="#faq" data-ar="المساعدة" data-en="Help">المساعدة</a></span></footer>
+<script>
+(()=>{
+ const langButton=document.getElementById('lang');
+ let lang='ar';
+ function setLang(next){lang=next;document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-ar][data-en]').forEach(el=>el.innerHTML=el.dataset[lang]);langButton.textContent=lang==='ar'?'EN':'عربي';}
+ langButton.addEventListener('click',()=>setLang(lang==='ar'?'en':'ar'));
+ document.getElementById('year').textContent=new Date().getFullYear();
+ const button=document.getElementById('downloadButton');
+ const safeUrl=value=>{try{const u=new URL(value,location.href);return (u.protocol==='https:'||u.origin===location.origin)?u.href:null;}catch{return null;}};
+ fetch('downloads.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('manifest');return r.json();}).then(data=>{
+   const r=data?.platforms?.windows?.releases?.[0];if(!r)return;
+   if(r.sha256)document.getElementById('hashValue').textContent=r.sha256;
+   if(r.fileSize)document.getElementById('packageInfo').textContent=(lang==='ar'?'حزمة ZIP · ':'ZIP package · ')+r.fileSize;
+   const url=safeUrl(r.url);
+   if(r.status==='released'&&url){button.href=url;button.classList.add('ready');button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');button.innerHTML='<span>'+ (lang==='ar'?'تحميل Windows':'Download for Windows') +'</span> ↓';}
+ });
+})();
+</script>
+</body>
+</html>
