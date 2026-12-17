@@ -180,19 +180,18 @@ public partial class MainWindow : Window
             var launcher = CreateMinecraftLauncher();
             var available = await launcher.GetAllVersionsAsync();
             var names = available
+                .Where(v => string.Equals(
+                    v.GetVersionType().ToString(),
+                    "Release",
+                    StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(v => v.ReleaseTime)
                 .Select(v => v.Name)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            var preferred = names.Where(n =>
-                n.StartsWith("1.", StringComparison.OrdinalIgnoreCase) &&
-                !n.Contains("-").ToString().Equals("never", StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
             _versions.Clear();
-            foreach (var name in preferred)
+            foreach (var name in names)
                 _versions.Add(name);
 
             if (!_versions.Contains("1.21.11"))
@@ -203,9 +202,9 @@ public partial class MainWindow : Window
             _activeProfile.Version = VersionCombo.Text;
             SaveProfiles();
 
-            StatusText.Text = $"تم تحميل {names.Count:N0} إصدارًا من القائمة الرسمية.";
+            StatusText.Text = $"تم تحميل {names.Count:N0} إصدار Release من القائمة الرسمية.";
             ProgressMessage.Text = "اختر الإصدار الذي تريد تثبيته أو تشغيله.";
-            WriteLog($"Loaded {names.Count} Minecraft version entries.");
+            WriteLog($"Loaded {names.Count} official release version entries.");
         }
         catch (Exception ex)
         {
@@ -540,9 +539,21 @@ internal static class ProfileStore
                     return loaded;
             }
         }
-        catch
+        catch (Exception)
         {
-            // Keep the damaged file for user recovery; start with a fresh in-memory default profile.
+            // Preserve a damaged profile file before creating a safe default.
+            try
+            {
+                if (File.Exists(path))
+                {
+                    var backup = path + ".corrupt-" + DateTimeOffset.Now.ToString("yyyyMMdd-HHmmss") + ".bak";
+                    File.Copy(path, backup, overwrite: false);
+                }
+            }
+            catch
+            {
+                // Startup continues with a default profile even if backup creation fails.
+            }
         }
 
         var profiles = new List<LauncherProfile>
