@@ -10,7 +10,7 @@
         <SolidColorBrush x:Key="KokiMuted" Color="#FFA7A19A" />
         <Style x:Key="PrimaryButton" TargetType="Button">
             <Setter Property="Foreground" Value="#FF1B1009" />
-            <Setter Property="Background" Value="{StaticResource KokiOrange}" />
+            <Setter Property="Background" Value="{DynamicResource KokiOrange}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="20,12" />
             <Setter Property="FontSize" Value="14" />
@@ -37,7 +37,7 @@
             </Setter>
         </Style>
         <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-            <Setter Property="Foreground" Value="{StaticResource KokiText}" />
+            <Setter Property="Foreground" Value="{DynamicResource KokiText}" />
             <Setter Property="Background" Value="#FF292930" />
         </Style>
     </Application.Resources>
