@@ -59,9 +59,9 @@ h1{font-size:clamp(48px,7vw,82px);line-height:1.08;letter-spacing:-.05em;margin:
     <p class="muted" data-ar="x64 · يتطلب اتصال إنترنت عند التثبيت الأول" data-en="x64 · Internet required for the first installation">x64 · يتطلب اتصال إنترنت عند التثبيت الأول</p>
     <div class="release-row">
      <div class="release-name"><span data-ar="KOKI CLIENT 1.7.1" data-en="KOKI CLIENT 1.7.1">KOKI CLIENT 1.7.1</span><small id="packageInfo" data-ar="حزمة الإصلاح ZIP · 6.93 MB" data-en="Windows fix ZIP · 6.93 MB">حزمة الإصلاح ZIP · 6.93 MB</small></div>
-     <a id="downloadButton" class="download-btn" href="#" aria-disabled="true" tabindex="-1"><span data-ar="الرابط قيد النشر" data-en="Link not published">الرابط قيد النشر</span> ↓</a>
+     <a id="downloadButton" class="download-btn ready" href="/kokiclient/downloads/KOKI-Client-1.7.1-Windows-FIX.zip" download="KOKI-Client-1.7.1-Windows-FIX.zip"><span data-ar="تحميل Windows 1.7.1" data-en="Download Windows 1.7.1">تحميل Windows 1.7.1</span> ↓</a>
     </div>
-    <p class="notice" id="downloadNotice" data-ar="إصدار الإصلاح 1.7.1 قيد تجهيز رابط التنزيل. بعد تحميل الحزمة وفك ضغطها، شغّل KOKI-CLIENT-SETUP.bat واترك نافذة التثبيت مفتوحة حتى يفتح KOKI. هذه حزمة ZIP وليست EXE مستقلاً. Windows فقط حالياً؛ Linux وmacOS مؤجلان." data-en="KOKI 1.7.1 Windows fix download is being prepared. Extract the ZIP, run KOKI-CLIENT-SETUP.bat, and keep the setup window open until KOKI launches. This is a ZIP package, not a standalone EXE. Windows only for now; Linux and macOS are deferred.">إصدار الإصلاح 1.7.1 قيد تجهيز رابط التنزيل. بعد تحميل الحزمة وفك ضغطها، شغّل KOKI-CLIENT-SETUP.bat واترك نافذة التثبيت مفتوحة حتى يفتح KOKI. هذه حزمة ZIP وليست EXE مستقلاً. Windows فقط حالياً؛ Linux وmacOS مؤجلان.</p>
+    <p class="notice" id="downloadNotice" data-ar="الإصدار الحالي هو KOKI 1.7.1 FIX لنظام Windows. فك ضغط ZIP إلى مجلد عادي، ثم شغّل KOKI-CLIENT-SETUP.bat واترك نافذة التثبيت مفتوحة حتى يفتح KOKI. أُصلحت طريقة تثبيت المتطلبات وإظهار أخطاء بدء التشغيل. هذه حزمة ZIP وليست EXE مستقلاً؛ Linux وmacOS مؤجلان." data-en="The current release is KOKI 1.7.1 FIX for Windows. Extract the ZIP to a normal folder, run KOKI-CLIENT-SETUP.bat, and keep the setup window open until KOKI launches. Dependency installation and startup error reporting have been improved. This is a ZIP package, not a standalone EXE; Linux and macOS are deferred.">إصدار الإصلاح 1.7.1 قيد تجهيز رابط التنزيل. بعد تحميل الحزمة وفك ضغطها، شغّل KOKI-CLIENT-SETUP.bat واترك نافذة التثبيت مفتوحة حتى يفتح KOKI. هذه حزمة ZIP وليست EXE مستقلاً. Windows فقط حالياً؛ Linux وmacOS مؤجلان.</p>
     <div class="hash"><b data-ar="بصمة SHA-256 للحزمة" data-en="Package SHA-256">بصمة SHA-256 للحزمة</b><code id="hashValue">3fe75f6f3584f41ee618fae05ee6266810bc0b1ac903646334c6b7e4d9a53ba3</code></div>
    </article>
   </div>
@@ -108,7 +108,7 @@ h1{font-size:clamp(48px,7vw,82px);line-height:1.08;letter-spacing:-.05em;margin:
    if(r.sha256)document.getElementById('hashValue').textContent=r.sha256;
    if(r.fileSize)document.getElementById('packageInfo').textContent=(lang==='ar'?'حزمة ZIP · ':'ZIP package · ')+r.fileSize;
    const url=safeUrl(r.url);
-   if(r.status==='released'&&url){button.href=url;button.classList.add('ready');button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');button.innerHTML='<span>'+ (lang==='ar'?'تحميل Windows':'Download for Windows') +'</span> ↓';}
+   if(r.status==='released'&&url){button.href=url;button.classList.add('ready');button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');const label=button.querySelector('span');if(label)label.textContent=lang==='ar'?'تحميل Windows 1.7.1':'Download Windows 1.7.1';}
  });
 })();
 </script>
