@@ -181,7 +181,7 @@ public partial class MainWindow : Window
             var available = await launcher.GetAllVersionsAsync();
             var names = available
                 .Where(v => string.Equals(
-                    v.GetVersionType().ToString(),
+                    v.Type.ToString(),
                     "Release",
                     StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(v => v.ReleaseTime)
