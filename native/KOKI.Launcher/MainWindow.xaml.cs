@@ -868,6 +868,25 @@ public partial class MainWindow : Window
         Navigate_Click(ServersNavButton, e);
     }
 
+    private void OpenCurseForge_Click(object sender, RoutedEventArgs e)
+    {
+        var query = Uri.EscapeDataString(ModSearchBox.Text.Trim());
+        var url = string.IsNullOrWhiteSpace(query)
+            ? "https://www.curseforge.com/minecraft/search"
+            : $"https://www.curseforge.com/minecraft/search?search={query}";
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            ModSearchStatus.Text = "تم فتح CurseForge في المتصفح. التثبيت المباشر من CurseForge غير مربوط داخل KOKI بعد.";
+        }
+        catch (Exception ex)
+        {
+            WriteException("Opening CurseForge website failed", ex);
+            ModSearchStatus.Text = "تعذر فتح CurseForge في المتصفح.";
+        }
+    }
+
     private void OpenChangelog_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -923,13 +942,35 @@ public partial class MainWindow : Window
 
     private void OpenSelectedProfile_Click(object sender, RoutedEventArgs e)
     {
-        var selected = ProfileCardsList.SelectedItem as LauncherProfile ?? _activeProfile;
+        var selected = sender is Button button && button.DataContext is LauncherProfile cardProfile
+            ? cardProfile
+            : ProfileCardsList.SelectedItem as LauncherProfile ?? _activeProfile;
         if (selected is null)
             return;
 
         ProfileCombo.SelectedItem = selected;
         MainNavTabControl.SelectedIndex = 0;
         Navigate_Click(PlayNavButton, e);
+    }
+
+    private void ExploreCardProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.DataContext is LauncherProfile profile)
+            ProfileCombo.SelectedItem = profile;
+        else if (ProfileCardsList.SelectedItem is LauncherProfile selected)
+            ProfileCombo.SelectedItem = selected;
+
+        MainNavTabControl.SelectedIndex = 2;
+        Navigate_Click(ExploreNavButton, e);
+    }
+
+    private void DeleteCardProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.DataContext is LauncherProfile profile)
+            ProfileCombo.SelectedItem = profile;
+
+        DeleteProfile_Click(sender, e);
+        RefreshProfileCards();
     }
 
     private void OpenCardProfileFolder_Click(object sender, RoutedEventArgs e)
