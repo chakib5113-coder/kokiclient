@@ -7,9 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>KOKI.Launcher</AssemblyName>
     <RootNamespace>KOKI.Launcher</RootNamespace>
-    <Version>3.0.0-preview.1</Version>
+    <Version>3.1.0-preview.1</Version>
     <Product>KOKI CLIENT</Product>
-    <Description>KOKI CLIENT 3.0 ULTRA - Native Windows Minecraft launcher.</Description>
+    <Description>KOKI CLIENT 3.1 - Native Windows Minecraft launcher.</Description>
     <Company>KOKI CLIENT</Company>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
