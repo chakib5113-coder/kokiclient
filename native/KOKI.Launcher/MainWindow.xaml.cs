@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly string _logFile;
     private readonly List<LauncherProfile> _profiles;
     private readonly ObservableCollection<string> _versions = [];
+    private readonly ObservableCollection<ModrinthProject> _modResults = [];
     private JELoginHandler? _loginHandler;
     private MSession? _session;
     private LauncherProfile? _activeProfile;
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
 
         ProfileCombo.ItemsSource = _profiles;
         VersionCombo.ItemsSource = _versions;
+        ModsList.ItemsSource = _modResults;
         ProfileCombo.SelectedIndex = 0;
         RamCombo.SelectedIndex = 1;
 
@@ -422,6 +424,130 @@ public partial class MainWindow : Window
         return fabricProfileId;
     }
 
+
+    private async void SearchMods_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _activeProfile is null)
+            return;
+
+        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        {
+            ModSearchStatus.Text = "اختر Fabric من محرك التشغيل أولاً للبحث عن مودات Fabric.";
+            return;
+        }
+
+        var query = ModSearchBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            ModSearchStatus.Text = "اكتب اسم المود الذي تريد البحث عنه.";
+            return;
+        }
+
+        SetBusy(true);
+        _modResults.Clear();
+        InstallModButton.IsEnabled = false;
+        ModSearchStatus.Text = $"يتم البحث عن مودات متوافقة مع Minecraft {GetSelectedVersion()}...";
+        try
+        {
+            var results = await ModrinthService.SearchFabricModsAsync(query, GetSelectedVersion());
+            foreach (var mod in results)
+                _modResults.Add(mod);
+
+            ModSearchStatus.Text = results.Count == 0
+                ? "لم نجد مودات متوافقة مع هذا الإصدار. جرّب اسمًا آخر أو إصدار Minecraft مختلفًا."
+                : $"وجدنا {results.Count} مودًا متوافقًا. اختر مودًا ثم اضغط تثبيت.";
+            WriteLog($"Modrinth search returned {results.Count} results for '{query}'.");
+        }
+        catch (Exception ex)
+        {
+            ModSearchStatus.Text = "تعذر البحث في Modrinth. تحقق من الإنترنت.";
+            WriteException("Modrinth search failed", ex);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshLogPreview();
+        }
+    }
+
+    private void ModsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ModsList.SelectedItem is not ModrinthProject project)
+        {
+            SelectedModTitle.Text = "لم تختر مودًا";
+            SelectedModDescription.Text = "اختر مودًا من القائمة لعرض تفاصيله.";
+            SelectedModDownloads.Text = "";
+            InstallModButton.IsEnabled = false;
+            return;
+        }
+
+        SelectedModTitle.Text = project.Title;
+        SelectedModDescription.Text = project.Description;
+        SelectedModDownloads.Text = $"{project.Downloads:N0} تحميل · Modrinth";
+        InstallModButton.IsEnabled =
+            !_busy && _activeProfile is not null &&
+            string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async void InstallMod_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _activeProfile is null || ModsList.SelectedItem is not ModrinthProject project)
+            return;
+
+        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        {
+            ModSearchStatus.Text = "ثبّت المودات في ملف شخصي يستخدم Fabric فقط.";
+            return;
+        }
+
+        SetBusy(true);
+        InstallModButton.IsEnabled = false;
+        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+        var progress = new Progress<string>(message =>
+        {
+            ProgressMessage.Text = message;
+            ModSearchStatus.Text = message;
+        });
+
+        try
+        {
+            var installedPath = await ModrinthService.InstallLatestCompatibleAsync(
+                project, GetSelectedVersion(), modsDirectory, progress);
+            StatusText.Text = $"تم تثبيت {project.Title}.";
+            ModSearchStatus.Text = $"تم التثبيت: {Path.GetFileName(installedPath)}";
+            WriteLog($"Installed Modrinth project {project.ProjectId} into {_activeProfile.Name}.");
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "تعذر تثبيت المود.";
+            ModSearchStatus.Text = ex.Message;
+            WriteException($"Modrinth install failed for {project.ProjectId}", ex);
+            MessageBox.Show(
+                "تعذر تثبيت المود. لم نحتفظ بالملف إذا فشل التحقق من بصمة SHA-512.\n\n" + ex.Message,
+                "KOKI CLIENT — Modrinth",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetBusy(false);
+            InstallModButton.IsEnabled = ModsList.SelectedItem is ModrinthProject &&
+                _activeProfile is not null &&
+                string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
+            RefreshLogPreview();
+        }
+    }
+
+    private void OpenModsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeProfile is null)
+            return;
+
+        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+        Directory.CreateDirectory(modsDirectory);
+        OpenInExplorer(modsDirectory);
+    }
+
     private MinecraftLauncher CreateMinecraftLauncher()
     {
         if (_activeProfile is null)
@@ -497,11 +623,15 @@ public partial class MainWindow : Window
         LoginButton.IsEnabled = !value;
         PlayButton.IsEnabled = !value && _session is not null;
         InstallButton.IsEnabled = !value;
+        ModSearchButton.IsEnabled = !value;
+        InstallModButton.IsEnabled = !value && ModsList.SelectedItem is ModrinthProject && _activeProfile is not null && string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
         RepairButton.IsEnabled = !value;
         ProfileCombo.IsEnabled = !value;
         VersionCombo.IsEnabled = !value;
         RamCombo.IsEnabled = !value;
         NewProfileNameBox.IsEnabled = !value;
+        ModsList.IsEnabled = !value;
+        ModSearchBox.IsEnabled = !value;
     }
 
     private void SaveProfiles()
