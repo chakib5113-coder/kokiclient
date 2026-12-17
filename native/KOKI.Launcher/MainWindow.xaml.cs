@@ -23,7 +23,10 @@ public partial class MainWindow : Window
     private readonly string _accountsFile;
     private readonly string _settingsFile;
     private readonly string _logFile;
+    private readonly string _serversFile;
     private readonly List<LauncherProfile> _profiles;
+    private readonly ObservableCollection<LauncherProfile> _profileCards = [];
+    private readonly ObservableCollection<FavoriteServer> _favoriteServers = [];
     private readonly ObservableCollection<string> _versions = [];
     private readonly ObservableCollection<ModrinthProject> _modResults = [];
     private readonly ObservableCollection<InstalledModEntry> _installedMods = [];
@@ -49,6 +52,7 @@ public partial class MainWindow : Window
         _profilesFile = Path.Combine(_dataDirectory, "profiles.json");
         _accountsFile = Path.Combine(_dataDirectory, "accounts.json");
         _settingsFile = Path.Combine(_dataDirectory, "settings.json");
+        _serversFile = Path.Combine(_dataDirectory, "servers.json");
         _logFile = Path.Combine(_dataDirectory, "logs", "native-launcher.log");
 
         Directory.CreateDirectory(_dataDirectory);
@@ -62,11 +66,21 @@ public partial class MainWindow : Window
             EnsureProfileDirectory(profile);
 
         ProfileCombo.ItemsSource = _profiles;
+        ProfileCardsList.ItemsSource = _profileCards;
+        HomeServersList.ItemsSource = _favoriteServers;
+        ServersPageList.ItemsSource = _favoriteServers;
         VersionCombo.ItemsSource = _versions;
         ModsList.ItemsSource = _modResults;
         InstalledModsList.ItemsSource = _installedMods;
+
+        foreach (var profile in _profiles)
+            _profileCards.Add(profile);
+        foreach (var server in LoadFavoriteServers())
+            _favoriteServers.Add(server);
+
         UpdateSystemRecommendations();
         ProfileCombo.SelectedIndex = 0;
+        RefreshServersStatus();
 
         WriteLog("KOKI Native launcher started.");
         RefreshLogPreview();
@@ -121,6 +135,8 @@ public partial class MainWindow : Window
             LauncherSettingsStore.Save(_settingsFile, _settings);
         WriteLog($"Selected profile: {profile.Name}.");
         RefreshInstalledMods();
+        if (ProfileCardsList is not null && !ReferenceEquals(ProfileCardsList.SelectedItem, profile))
+            ProfileCardsList.SelectedItem = profile;
     }
 
     private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -210,9 +226,12 @@ public partial class MainWindow : Window
 
         EnsureProfileDirectory(profile);
         _profiles.Add(profile);
+        _profileCards.Add(profile);
         SaveProfiles();
         ProfileCombo.Items.Refresh();
+        ProfileCardsList.Items.Refresh();
         ProfileCombo.SelectedItem = profile;
+        ProfileCardsList.SelectedItem = profile;
         NewProfileNameBox.Clear();
         WriteLog($"Created profile: {profile.Name}.");
     }
@@ -241,8 +260,10 @@ public partial class MainWindow : Window
             return;
 
         _profiles.Remove(profileToDelete);
+        _profileCards.Remove(profileToDelete);
         SaveProfiles();
         ProfileCombo.Items.Refresh();
+        ProfileCardsList.Items.Refresh();
         ProfileCombo.SelectedIndex = 0;
 
         WriteLog($"Removed profile entry '{profileToDelete.Name}'. Game files were preserved.");
@@ -447,6 +468,7 @@ public partial class MainWindow : Window
             else
             {
                 SkinViewer.ClearSkin();
+                LooksSkinViewer.ClearSkin();
                 SkinVariantText.Text = "لا يوجد سكن مخصص لهذا الحساب.";
             }
             WriteLog($"Loaded Minecraft profile {_minecraftProfile.Name} ({_minecraftProfile.Id}).");
@@ -463,7 +485,9 @@ public partial class MainWindow : Window
 
     private Task LoadSkinRenderAsync(string textureUrl, bool slim)
     {
-        return SkinViewer.LoadSkinAsync(textureUrl, slim);
+        return Task.WhenAll(
+            SkinViewer.LoadSkinAsync(textureUrl, slim),
+            LooksSkinViewer.LoadSkinAsync(textureUrl, slim));
     }
 
     private async void RefreshSkin_Click(object sender, RoutedEventArgs e)
@@ -807,6 +831,317 @@ public partial class MainWindow : Window
         var targetDirectory = Path.Combine(_activeProfile.GameDirectory, folderName);
         Directory.CreateDirectory(targetDirectory);
         OpenInExplorer(targetDirectory);
+    }
+
+    private void Navigate_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || !int.TryParse(button.Tag?.ToString(), out var index))
+            return;
+
+        MainNavTabControl.SelectedIndex = Math.Clamp(index, 0, MainNavTabControl.Items.Count - 1);
+        var nav = new[]
+        {
+            PlayNavButton, ProfilesNavButton, ExploreNavButton, ChatNavButton,
+            LooksNavButton, ServersNavButton, StoreNavButton, SettingsNavButton
+        };
+
+        foreach (var item in nav)
+        {
+            item.Background = new SolidColorBrush(Color.FromRgb(9, 11, 14));
+            item.Foreground = new SolidColorBrush(Color.FromRgb(139, 146, 158));
+        }
+
+        button.Background = new SolidColorBrush(Color.FromRgb(30, 35, 44));
+        button.Foreground = Brushes.White;
+
+        if (index == 5)
+            RefreshServersStatus();
+        if (index == 1)
+            RefreshProfileCards();
+        if (index == 2)
+            RefreshInstalledMods();
+    }
+
+    private void NavigateServers_Click(object sender, RoutedEventArgs e)
+    {
+        MainNavTabControl.SelectedIndex = 5;
+        Navigate_Click(ServersNavButton, e);
+    }
+
+    private void OpenChangelog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(
+                "https://github.com/chakib5113-coder/kokiclient/releases")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            WriteException("Opening KOKI release notes failed", ex);
+            MessageBox.Show("تعذر فتح صفحة تحديثات KOKI.\n\n" + ex.Message,
+                "KOKI CLIENT", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void RefreshProfileCards()
+    {
+        if (ProfileCardsList is null)
+            return;
+
+        var query = ProfileSearchBox.Text.Trim();
+        var selected = ProfileCardsList.SelectedItem as LauncherProfile;
+        _profileCards.Clear();
+
+        foreach (var profile in _profiles.Where(item =>
+            string.IsNullOrWhiteSpace(query) ||
+            item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            item.Version.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            item.Loader.Contains(query, StringComparison.OrdinalIgnoreCase)))
+        {
+            _profileCards.Add(profile);
+        }
+
+        if (selected is not null && _profileCards.Contains(selected))
+            ProfileCardsList.SelectedItem = selected;
+    }
+
+    private void ProfileSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        RefreshProfileCards();
+    }
+
+    private void ProfileCardsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingProfile || _busy || ProfileCardsList.SelectedItem is not LauncherProfile profile)
+            return;
+
+        ProfileCombo.SelectedItem = profile;
+    }
+
+    private void OpenSelectedProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = ProfileCardsList.SelectedItem as LauncherProfile ?? _activeProfile;
+        if (selected is null)
+            return;
+
+        ProfileCombo.SelectedItem = selected;
+        MainNavTabControl.SelectedIndex = 0;
+        Navigate_Click(PlayNavButton, e);
+    }
+
+    private void OpenCardProfileFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.DataContext is not LauncherProfile profile)
+            return;
+
+        EnsureProfileDirectory(profile);
+        OpenInExplorer(profile.GameDirectory);
+    }
+
+    private List<FavoriteServer> LoadFavoriteServers()
+    {
+        try
+        {
+            if (!File.Exists(_serversFile))
+                return [];
+
+            var loaded = JsonSerializer.Deserialize<List<FavoriteServer>>(
+                File.ReadAllText(_serversFile),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            return loaded?
+                .Where(server => !string.IsNullOrWhiteSpace(server.Name) &&
+                                 IsValidServerAddress(server.Address))
+                .GroupBy(server => server.Address, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .ToList() ?? [];
+        }
+        catch (Exception ex)
+        {
+            WriteException("Loading favorite servers failed", ex);
+            try
+            {
+                if (File.Exists(_serversFile))
+                    File.Copy(_serversFile, _serversFile + ".backup", overwrite: true);
+            }
+            catch { }
+            return [];
+        }
+    }
+
+    private static bool IsValidServerAddress(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address) || address.Length > 255 ||
+            address.Any(char.IsWhiteSpace) || address.Contains('/') || address.Contains('\\'))
+            return false;
+
+        string host = address;
+        string? portText = null;
+
+        if (address.StartsWith("[", StringComparison.Ordinal))
+        {
+            var close = address.IndexOf(']');
+            if (close < 2)
+                return false;
+            host = address[1..close];
+            if (close + 1 < address.Length)
+            {
+                if (address[close + 1] != ':')
+                    return false;
+                portText = address[(close + 2)..];
+            }
+            if (Uri.CheckHostName(host) != UriHostNameType.IPv6)
+                return false;
+        }
+        else
+        {
+            var firstColon = address.IndexOf(':');
+            var lastColon = address.LastIndexOf(':');
+            if (firstColon >= 0)
+            {
+                if (firstColon != lastColon)
+                    return false; // IPv6 must use square brackets.
+                host = address[..firstColon];
+                portText = address[(firstColon + 1)..];
+            }
+
+            if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
+                return false;
+        }
+
+        if (portText is not null &&
+            (!int.TryParse(portText, out var port) || port is < 1 or > 65535))
+            return false;
+
+        return true;
+    }
+
+    private void SaveFavoriteServers()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_serversFile)!);
+            var temporary = _serversFile + ".tmp";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(
+                _favoriteServers,
+                new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporary, _serversFile, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            WriteException("Saving favorite servers failed", ex);
+            ServerStatusText.Text = "تعذر حفظ قائمة السيرفرات.";
+        }
+    }
+
+    private void RefreshServersStatus()
+    {
+        if (ServerStatusText is null)
+            return;
+
+        ServerStatusText.Text = _favoriteServers.Count == 0
+            ? "لا توجد سيرفرات محفوظة. أضف عنوان سيرفرك بالأعلى."
+            : $"لديك {_favoriteServers.Count} سيرفر محفوظ في هذا الجهاز.";
+    }
+
+    private void AddServer_Click(object sender, RoutedEventArgs e)
+    {
+        var name = ServerNameBox.Text.Trim();
+        var address = ServerAddressBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+            name = address;
+
+        if (!IsValidServerAddress(address))
+        {
+            MessageBox.Show(
+                "اكتب عنوانًا صالحًا مثل play.example.net أو 123.123.123.123:25565.",
+                "KOKI Servers", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (_favoriteServers.Any(server =>
+            string.Equals(server.Address, address, StringComparison.OrdinalIgnoreCase)))
+        {
+            MessageBox.Show("هذا السيرفر موجود في قائمتك بالفعل.",
+                "KOKI Servers", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _favoriteServers.Add(new FavoriteServer { Name = name, Address = address });
+        SaveFavoriteServers();
+        HomeServersList.Items.Refresh();
+        ServersPageList.Items.Refresh();
+        HomeServersList.SelectedIndex = _favoriteServers.Count - 1;
+        ServersPageList.SelectedIndex = _favoriteServers.Count - 1;
+        ServerStatusText.Text = $"تم حفظ {name}.";
+        WriteLog($"Added favorite server '{name}' ({address}).");
+
+        ServerNameBox.Clear();
+        ServerAddressBox.Clear();
+    }
+
+    private void HomeServersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (HomeServersList.SelectedItem is FavoriteServer selected &&
+            !ReferenceEquals(ServersPageList.SelectedItem, selected))
+            ServersPageList.SelectedItem = selected;
+    }
+
+    private void ServersPageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var selected = ServersPageList.SelectedItem as FavoriteServer;
+        if (selected is not null)
+            ServerStatusText.Text = $"{selected.Name} · {selected.Address}";
+    }
+
+    private void CopyHomeServer_Click(object sender, RoutedEventArgs e)
+    {
+        if (HomeServersList.SelectedItem is not FavoriteServer selected)
+        {
+            MessageBox.Show("اختر سيرفرًا من القائمة أولاً.",
+                "KOKI Servers", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        Clipboard.SetText(selected.Address);
+        StatusText.Text = $"تم نسخ عنوان {selected.Name}.";
+    }
+
+    private void CopyServerAddress_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = ServersPageList.SelectedItem as FavoriteServer
+            ?? HomeServersList.SelectedItem as FavoriteServer;
+
+        if (selected is null)
+        {
+            MessageBox.Show("اختر سيرفرًا من القائمة أولاً.",
+                "KOKI Servers", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        Clipboard.SetText(selected.Address);
+        ServerStatusText.Text = $"تم نسخ العنوان: {selected.Address}";
+        WriteLog($"Copied favorite server address: {selected.Address}");
+    }
+
+    private void RemoveServer_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = ServersPageList.SelectedItem as FavoriteServer
+            ?? HomeServersList.SelectedItem as FavoriteServer;
+
+        if (selected is null)
+            return;
+
+        _favoriteServers.Remove(selected);
+        SaveFavoriteServers();
+        HomeServersList.Items.Refresh();
+        ServersPageList.Items.Refresh();
+        RefreshServersStatus();
+        WriteLog($"Removed favorite server '{selected.Name}'.");
     }
 
     private void RefreshInstalledMods_Click(object sender, RoutedEventArgs e)
@@ -1246,6 +1581,12 @@ public partial class MainWindow : Window
             LogPreview.Text = "تعذر قراءة سجل التشخيص.";
         }
     }
+}
+
+public sealed class FavoriteServer
+{
+    public string Name { get; set; } = "";
+    public string Address { get; set; } = "";
 }
 
 public sealed class InstalledModEntry
