@@ -192,7 +192,7 @@ public sealed class SkinViewer3D : UserControl
         (int x, int y, int w, int h) left,
         (int x, int y, int w, int h) back,
         (int x, int y, int w, int h) top,
-        (int x, int y, int w, int h))
+        (int x, int y, int w, int h) bottom)
     {
         return new SkinBoxUv(
             Uv(skin, right), Uv(skin, front), Uv(skin, left),
