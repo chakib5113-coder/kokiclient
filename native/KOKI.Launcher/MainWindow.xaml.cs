@@ -11,6 +11,8 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace KOKI.Launcher;
 
@@ -18,15 +20,21 @@ public partial class MainWindow : Window
 {
     private readonly string _dataDirectory;
     private readonly string _profilesFile;
+    private readonly string _accountsFile;
+    private readonly string _settingsFile;
     private readonly string _logFile;
     private readonly List<LauncherProfile> _profiles;
     private readonly ObservableCollection<string> _versions = [];
     private readonly ObservableCollection<ModrinthProject> _modResults = [];
+    private static readonly HttpClient SkinHttpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private LauncherSettings _settings = new();
     private JELoginHandler? _loginHandler;
     private MSession? _session;
     private LauncherProfile? _activeProfile;
     private bool _busy;
     private bool _loadingProfile;
+    private bool _loadingAppearance;
+    private MinecraftProfileSnapshot? _minecraftProfile;
     private int _maximumRamMb = 4096;
 
     public MainWindow()
@@ -37,10 +45,15 @@ public partial class MainWindow : Window
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "KOKI Launcher");
         _profilesFile = Path.Combine(_dataDirectory, "profiles.json");
+        _accountsFile = Path.Combine(_dataDirectory, "accounts.json");
+        _settingsFile = Path.Combine(_dataDirectory, "settings.json");
         _logFile = Path.Combine(_dataDirectory, "logs", "native-launcher.log");
 
         Directory.CreateDirectory(_dataDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(_logFile)!);
+
+        _settings = LauncherSettingsStore.Load(_settingsFile);
+        ApplyAppearance(loadControls: true);
 
         _profiles = ProfileStore.Load(_profilesFile);
         foreach (var profile in _profiles)
@@ -59,7 +72,11 @@ public partial class MainWindow : Window
         WriteLog("KOKI Native launcher started.");
         RefreshLogPreview();
 
-        Loaded += async (_, _) => await RefreshVersionsAsync();
+        Loaded += async (_, _) =>
+        {
+            RefreshSavedAccounts();
+            await RefreshVersionsAsync();
+        };
     }
 
     private string GetProfileGameDirectory(LauncherProfile profile)
@@ -96,6 +113,8 @@ public partial class MainWindow : Window
 
         _loadingProfile = false;
         SaveProfiles();
+        if (_settings.RememberLastProfile)
+            LauncherSettingsStore.Save(_settingsFile, _settings);
         WriteLog($"Selected profile: {profile.Name}.");
     }
 
@@ -271,6 +290,37 @@ public partial class MainWindow : Window
         }
     }
 
+    private JELoginHandler GetLoginHandler()
+    {
+        _loginHandler ??= new JELoginHandlerBuilder()
+            .WithAccountManager(_accountsFile)
+            .Build();
+        return _loginHandler;
+    }
+
+    private void RefreshSavedAccounts()
+    {
+        try
+        {
+            var identifiers = GetLoginHandler().AccountManager.GetAccounts()
+                .Select(account => account.Identifier)
+                .Where(identifier => !string.IsNullOrWhiteSpace(identifier))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(identifier => identifier, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            SavedAccountsCombo.ItemsSource = identifiers;
+            if (identifiers.Count > 0 && SavedAccountsCombo.SelectedIndex < 0)
+                SavedAccountsCombo.SelectedIndex = 0;
+            LoginSavedButton.IsEnabled = identifiers.Count > 0 && !_busy;
+        }
+        catch (Exception ex)
+        {
+            WriteException("Loading saved Microsoft accounts failed", ex);
+            LoginSavedButton.IsEnabled = false;
+        }
+    }
+
     private async void LoginButton_Click(object sender, RoutedEventArgs e)
     {
         if (_busy)
@@ -278,23 +328,20 @@ public partial class MainWindow : Window
 
         SetBusy(true);
         StatusText.Text = "يتم فتح تسجيل دخول Microsoft الرسمي...";
-        ProgressMessage.Text = "أكمل خطوات تسجيل الدخول في نافذة Microsoft.";
+        ProgressMessage.Text = "سجّل الدخول في نافذة Microsoft الآمنة. لا تدخل كلمة المرور في KOKI نفسه.";
 
         try
         {
-            _loginHandler ??= new JELoginHandlerBuilder().Build();
-            _session = await _loginHandler.AuthenticateInteractively();
-            HeaderAccountText.Text = _session.Username;
-            LoginButton.Content = "تسجيل الدخول مجددًا";
-            PlayButton.IsEnabled = true;
-            StatusText.Text = $"تم تسجيل الدخول باسم {_session.Username}.";
-            ProgressMessage.Text = "الحساب جاهز لتشغيل Minecraft.";
-            WriteLog($"Microsoft sign-in completed for {_session.Username}.");
+            _session = await GetLoginHandler().AuthenticateInteractively();
+            await ApplyAuthenticatedSessionAsync();
+            RefreshSavedAccounts();
         }
         catch (Exception ex)
         {
             _session = null;
             HeaderAccountText.Text = "غير مسجّل";
+            PlayButton.IsEnabled = false;
+            RefreshSkinButton.IsEnabled = false;
             StatusText.Text = "تعذر تسجيل الدخول. راجع سجل التشخيص.";
             ProgressMessage.Text = ex.Message;
             WriteException("Microsoft sign-in failed", ex);
@@ -303,6 +350,127 @@ public partial class MainWindow : Window
                 "KOKI CLIENT — تسجيل الدخول",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshSavedAccounts();
+            RefreshLogPreview();
+        }
+    }
+
+    private async void LoginSavedButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || SavedAccountsCombo.SelectedItem is not string identifier)
+            return;
+
+        SetBusy(true);
+        StatusText.Text = "يتم تسجيل الدخول بالحساب المحفوظ...";
+        ProgressMessage.Text = "يتم تجديد جلسة Microsoft بطريقة آمنة.";
+
+        try
+        {
+            var handler = GetLoginHandler();
+            var account = handler.AccountManager.GetAccounts()
+                .FirstOrDefault(item => string.Equals(item.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
+
+            if (account is null)
+                throw new InvalidOperationException("لم يعد الحساب موجودًا في قائمة الحسابات المحفوظة.");
+
+            _session = await handler.Authenticate(account);
+            await ApplyAuthenticatedSessionAsync();
+        }
+        catch (Exception ex)
+        {
+            _session = null;
+            HeaderAccountText.Text = "تحتاج إلى تسجيل الدخول مجددًا";
+            PlayButton.IsEnabled = false;
+            RefreshSkinButton.IsEnabled = false;
+            StatusText.Text = "تعذر تجديد جلسة الحساب المحفوظ.";
+            ProgressMessage.Text = ex.Message;
+            WriteException("Saved Microsoft account sign-in failed", ex);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshSavedAccounts();
+            RefreshLogPreview();
+        }
+    }
+
+    private async Task ApplyAuthenticatedSessionAsync()
+    {
+        if (_session is null)
+            throw new InvalidOperationException("Microsoft did not return a game session.");
+
+        HeaderAccountText.Text = _session.Username ?? "Minecraft Player";
+        SkinPlayerNameText.Text = HeaderAccountText.Text;
+        LoginButton.Content = "إضافة حساب Microsoft";
+        PlayButton.IsEnabled = true;
+        RefreshSkinButton.IsEnabled = true;
+        StatusText.Text = $"تم تسجيل الدخول باسم {_session.Username}.";
+        ProgressMessage.Text = "يتم تحميل سكن Minecraft الرسمي...";
+
+        try
+        {
+            _minecraftProfile = await MinecraftProfileService.GetCurrentProfileAsync(_session);
+            SkinPlayerNameText.Text = _minecraftProfile.Name;
+            SkinVariantText.Text = string.Equals(_minecraftProfile.SkinVariant, "SLIM", StringComparison.OrdinalIgnoreCase)
+                ? "Alex model · Slim"
+                : "Steve model · Classic";
+            await LoadSkinRenderAsync(_minecraftProfile.BodyRenderUrl);
+            WriteLog($"Loaded Minecraft profile {_minecraftProfile.Name} ({_minecraftProfile.Id}).");
+        }
+        catch (Exception ex)
+        {
+            SkinVariantText.Text = "تعذر تحميل معاينة السكن";
+            WriteException("Loading authenticated Minecraft skin failed", ex);
+            ProgressMessage.Text = "تم تسجيل الدخول، لكن تعذر جلب السكن الآن.";
+        }
+
+        ProgressMessage.Text = "الحساب جاهز. اختر نسختك واضغط العب الآن.";
+    }
+
+    private async Task LoadSkinRenderAsync(string imageUrl)
+    {
+        if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(uri.Host, "crafatar.com", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("رابط معاينة السكن غير صالح.");
+
+        using var response = await SkinHttpClient.GetAsync(uri);
+        response.EnsureSuccessStatusCode();
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+
+        using var stream = new MemoryStream(bytes);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        SkinRenderImage.Source = bitmap;
+    }
+
+    private async void RefreshSkin_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null || _busy)
+            return;
+
+        SetBusy(true);
+        try
+        {
+            _minecraftProfile = await MinecraftProfileService.GetCurrentProfileAsync(_session);
+            await LoadSkinRenderAsync(_minecraftProfile.BodyRenderUrl);
+            SkinVariantText.Text = string.Equals(_minecraftProfile.SkinVariant, "SLIM", StringComparison.OrdinalIgnoreCase)
+                ? "Alex model · Slim"
+                : "Steve model · Classic";
+            StatusText.Text = "تم تحديث معاينة السكن.";
+        }
+        catch (Exception ex)
+        {
+            WriteException("Skin refresh failed", ex);
+            StatusText.Text = "تعذر تحديث السكن الآن.";
         }
         finally
         {
@@ -458,38 +626,46 @@ public partial class MainWindow : Window
     }
 
 
+    private string GetSelectedProjectType()
+    {
+        return (ModProjectTypeCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "mod";
+    }
+
     private async void SearchMods_Click(object sender, RoutedEventArgs e)
     {
         if (_busy || _activeProfile is null)
             return;
 
-        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        var projectType = GetSelectedProjectType();
+        if (projectType == "mod" &&
+            !string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
         {
-            ModSearchStatus.Text = "اختر Fabric من محرك التشغيل أولاً للبحث عن مودات Fabric.";
+            ModSearchStatus.Text = "المودات تحتاج ملف لعب يستخدم Fabric. اختر Fabric أو غيّر نوع البحث إلى Shaders أو Resource Packs.";
             return;
         }
 
         var query = ModSearchBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(query))
         {
-            ModSearchStatus.Text = "اكتب اسم المود الذي تريد البحث عنه.";
+            ModSearchStatus.Text = "اكتب اسم المشروع الذي تريد البحث عنه.";
             return;
         }
 
         SetBusy(true);
         _modResults.Clear();
         InstallModButton.IsEnabled = false;
-        ModSearchStatus.Text = $"يتم البحث عن مودات متوافقة مع Minecraft {GetSelectedVersion()}...";
+        ModSearchStatus.Text = $"يتم البحث في Modrinth عن {GetProjectTypeLabel(projectType)} المتوافقة مع Minecraft {GetSelectedVersion()}...";
         try
         {
-            var results = await ModrinthService.SearchFabricModsAsync(query, GetSelectedVersion());
-            foreach (var mod in results)
-                _modResults.Add(mod);
+            var results = await ModrinthService.SearchProjectsAsync(
+                query, GetSelectedVersion(), projectType);
+            foreach (var project in results)
+                _modResults.Add(project);
 
             ModSearchStatus.Text = results.Count == 0
-                ? "لم نجد مودات متوافقة مع هذا الإصدار. جرّب اسمًا آخر أو إصدار Minecraft مختلفًا."
-                : $"وجدنا {results.Count} مودًا متوافقًا. اختر مودًا ثم اضغط تثبيت.";
-            WriteLog($"Modrinth search returned {results.Count} results for '{query}'.");
+                ? "لم نجد نتائج متوافقة. جرّب كلمة أخرى أو إصدار Minecraft مختلفًا."
+                : $"وجدنا {results.Count} نتيجة. تظهر الأيقونات وعدد التنزيلات؛ اختر واحدة لعرض التفاصيل.";
+            WriteLog($"Modrinth {projectType} search returned {results.Count} results for '{query}'.");
         }
         catch (Exception ex)
         {
@@ -502,6 +678,13 @@ public partial class MainWindow : Window
             RefreshLogPreview();
         }
     }
+
+    private static string GetProjectTypeLabel(string projectType) => projectType switch
+    {
+        "shader" => "الشيدرز",
+        "resourcepack" => "حزم الموارد",
+        _ => "المودات"
+    };
 
     private void ModsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -516,10 +699,22 @@ public partial class MainWindow : Window
 
         SelectedModTitle.Text = project.Title;
         SelectedModDescription.Text = project.Description;
-        SelectedModDownloads.Text = $"{project.Downloads:N0} تحميل · Modrinth";
-        InstallModButton.IsEnabled =
-            !_busy && _activeProfile is not null &&
-            string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
+        SelectedModDownloads.Text = $"{project.Downloads:N0} تحميل · {project.Author ?? "Modrinth"}";
+        try
+        {
+            SelectedModIcon.Source = string.IsNullOrWhiteSpace(project.IconUrl)
+                ? null
+                : new BitmapImage(new Uri(project.IconUrl, UriKind.Absolute));
+        }
+        catch
+        {
+            SelectedModIcon.Source = null;
+        }
+
+        var type = GetSelectedProjectType();
+        InstallModButton.IsEnabled = !_busy &&
+            (_activeProfile is not null) &&
+            (type != "mod" || string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase));
     }
 
     private async void InstallMod_Click(object sender, RoutedEventArgs e)
@@ -527,15 +722,24 @@ public partial class MainWindow : Window
         if (_busy || _activeProfile is null || ModsList.SelectedItem is not ModrinthProject project)
             return;
 
-        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
+        var projectType = GetSelectedProjectType();
+        if (projectType == "mod" &&
+            !string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
         {
-            ModSearchStatus.Text = "ثبّت المودات في ملف شخصي يستخدم Fabric فقط.";
+            ModSearchStatus.Text = "اختر Fabric لتثبيت المودات. الشيدرز وحزم الموارد لا تحتاج إلى Fabric.";
             return;
         }
 
+        var folderName = projectType switch
+        {
+            "shader" => "shaderpacks",
+            "resourcepack" => "resourcepacks",
+            _ => "mods"
+        };
+
         SetBusy(true);
         InstallModButton.IsEnabled = false;
-        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
+        var destination = Path.Combine(_activeProfile.GameDirectory, folderName);
         var progress = new Progress<string>(message =>
         {
             ProgressMessage.Text = message;
@@ -545,18 +749,18 @@ public partial class MainWindow : Window
         try
         {
             var installedPath = await ModrinthService.InstallLatestCompatibleAsync(
-                project, GetSelectedVersion(), modsDirectory, progress);
+                project, GetSelectedVersion(), projectType, destination, progress);
             StatusText.Text = $"تم تثبيت {project.Title}.";
             ModSearchStatus.Text = $"تم التثبيت: {Path.GetFileName(installedPath)}";
-            WriteLog($"Installed Modrinth project {project.ProjectId} into {_activeProfile.Name}.");
+            WriteLog($"Installed Modrinth {projectType} project {project.ProjectId} into {_activeProfile.Name}.");
         }
         catch (Exception ex)
         {
-            StatusText.Text = "تعذر تثبيت المود.";
+            StatusText.Text = "تعذر تثبيت المشروع.";
             ModSearchStatus.Text = ex.Message;
             WriteException($"Modrinth install failed for {project.ProjectId}", ex);
             MessageBox.Show(
-                "تعذر تثبيت المود. لم نحتفظ بالملف إذا فشل التحقق من بصمة SHA-512.\n\n" + ex.Message,
+                "تعذر تثبيت الملف. لم نحتفظ به إذا فشل التحقق من SHA-512.\n\n" + ex.Message,
                 "KOKI CLIENT — Modrinth",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -566,7 +770,8 @@ public partial class MainWindow : Window
             SetBusy(false);
             InstallModButton.IsEnabled = ModsList.SelectedItem is ModrinthProject &&
                 _activeProfile is not null &&
-                string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
+                (GetSelectedProjectType() != "mod" ||
+                 string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase));
             RefreshLogPreview();
         }
     }
@@ -576,9 +781,15 @@ public partial class MainWindow : Window
         if (_activeProfile is null)
             return;
 
-        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
-        Directory.CreateDirectory(modsDirectory);
-        OpenInExplorer(modsDirectory);
+        var folderName = GetSelectedProjectType() switch
+        {
+            "shader" => "shaderpacks",
+            "resourcepack" => "resourcepacks",
+            _ => "mods"
+        };
+        var targetDirectory = Path.Combine(_activeProfile.GameDirectory, folderName);
+        Directory.CreateDirectory(targetDirectory);
+        OpenInExplorer(targetDirectory);
     }
 
     private MinecraftLauncher CreateMinecraftLauncher()
@@ -654,7 +865,13 @@ public partial class MainWindow : Window
     {
         _busy = value;
         LoginButton.IsEnabled = !value;
+        LoginSavedButton.IsEnabled = !value && SavedAccountsCombo.Items.Count > 0;
+        SavedAccountsCombo.IsEnabled = !value;
         PlayButton.IsEnabled = !value && _session is not null;
+        RefreshSkinButton.IsEnabled = !value && _session is not null;
+        ModProjectTypeCombo.IsEnabled = !value;
+        ThemeCombo.IsEnabled = !value;
+        AccentCombo.IsEnabled = !value;
         InstallButton.IsEnabled = !value;
         ModSearchButton.IsEnabled = !value;
         InstallModButton.IsEnabled = !value && ModsList.SelectedItem is ModrinthProject && _activeProfile is not null && string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
@@ -665,6 +882,75 @@ public partial class MainWindow : Window
         NewProfileNameBox.IsEnabled = !value;
         ModsList.IsEnabled = !value;
         ModSearchBox.IsEnabled = !value;
+    }
+
+    private void Appearance_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingAppearance)
+            return;
+
+        _settings.Accent = (AccentCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Orange";
+        _settings.Theme = (ThemeCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Dark";
+        ApplyAppearance(loadControls: false);
+        SaveAppearance();
+    }
+
+    private void ResetAppearance_Click(object sender, RoutedEventArgs e)
+    {
+        _settings = new LauncherSettings();
+        ApplyAppearance(loadControls: true);
+        SaveAppearance();
+        AppearanceStatusText.Text = "تمت إعادة ألوان KOKI إلى الوضع الافتراضي.";
+    }
+
+    private void SaveAppearance()
+    {
+        try
+        {
+            LauncherSettingsStore.Save(_settingsFile, _settings);
+            AppearanceStatusText.Text = $"تم حفظ المظهر: {_settings.Theme} / {_settings.Accent}.";
+        }
+        catch (Exception ex)
+        {
+            AppearanceStatusText.Text = "تعذر حفظ إعدادات المظهر.";
+            WriteException("Saving launcher appearance failed", ex);
+        }
+    }
+
+    private void ApplyAppearance(bool loadControls)
+    {
+        _loadingAppearance = true;
+        var accent = _settings.Accent switch
+        {
+            "Blue" => Color.FromRgb(63, 140, 255),
+            "Purple" => Color.FromRgb(177, 105, 255),
+            "Green" => Color.FromRgb(46, 190, 125),
+            _ => Color.FromRgb(255, 122, 26)
+        };
+
+        var isLight = string.Equals(_settings.Theme, "Light", StringComparison.OrdinalIgnoreCase);
+        App.Current.Resources["KokiOrange"] = new SolidColorBrush(accent);
+        App.Current.Resources["KokiBackground"] = new SolidColorBrush(
+            isLight ? Color.FromRgb(239, 241, 246) : Color.FromRgb(11, 11, 14));
+        App.Current.Resources["KokiPanel"] = new SolidColorBrush(
+            isLight ? Color.FromRgb(255, 255, 255) : Color.FromRgb(21, 21, 26));
+        App.Current.Resources["KokiText"] = new SolidColorBrush(
+            isLight ? Color.FromRgb(30, 32, 38) : Color.FromRgb(247, 243, 237));
+        App.Current.Resources["KokiMuted"] = new SolidColorBrush(
+            isLight ? Color.FromRgb(102, 108, 120) : Color.FromRgb(167, 161, 154));
+
+        if (loadControls)
+        {
+            AccentCombo.SelectedIndex = _settings.Accent switch
+            {
+                "Blue" => 1,
+                "Purple" => 2,
+                "Green" => 3,
+                _ => 0
+            };
+            ThemeCombo.SelectedIndex = isLight ? 1 : 0;
+        }
+        _loadingAppearance = false;
     }
 
     private void SaveProfiles()
