@@ -1,57 +1,36 @@
-# KOKI Native 2.0 — Windows x64
+# KOKI Native 2.1 — Windows x64
 
-مشروع KOKI كتطبيق Windows أصلي باستخدام C# وWPF و.NET 10. لا يعتمد على Python أو ملفات BAT/PowerShell لتشغيل التطبيق.
+نسخة KOKI الأصلية المطورة بـ C# وWPF و.NET 10. تم إيقاف مسار Python القديم.
 
-## الميزات الموجودة في النموذج
-- واجهة WPF أصلية بهوية KOKI البرتقالية والسوداء.
-- تسجيل دخول Microsoft باستخدام CmlLib.Core.Auth.Microsoft.
-- تحميل قائمة إصدارات Minecraft الرسمية (Release).
-- تثبيت وإصلاح ملفات إصدار Minecraft المختار مع شريط تقدم.
-- تشغيل Minecraft بعد تسجيل الدخول.
-- اختيار RAM من 2 إلى 16 GB.
-- ملفات لعب منفصلة؛ لكل ملف مجلد لعبة خاص وإصدار ومحرك وRAM محفوظة محليًا.
-- اختيار Vanilla أو Fabric لكل ملف شخصي.
-- مكتبة Modrinth داخل اللانشر للبحث عن مودات Fabric المتوافقة مع إصدار اللعبة.
-- تنزيل ملف المود من CDN الرسمي لـ Modrinth والتحقق من SHA-512 قبل حفظه في مجلد mods.
-- حذف ملف شخصي من القائمة دون حذف مجلد اللعبة أو العوالم أو المودات.
-- سجل تشخيص محلي وفتح مجلدات اللعبة والسجلات من الواجهة.
+## ميزات النسخة 2.1 preview
+- واجهة WPF بهوية KOKI، مع ثيم داكن وفاتح وألوان برتقالي/أزرق/بنفسجي/أخضر محفوظة محليًا.
+- تسجيل دخول Microsoft الرسمي مع حفظ الحسابات في ملف حسابات محلي مخصص داخل AppData، وإمكانية اختيار حساب محفوظ.
+- جلب اسم اللاعب وUUID والسكن من Minecraft Services بعد تسجيل الدخول، وعرض جسم الشخصية في الشاشة الرئيسية عبر Crafatar.
+- لا يوجد وضع مكرك أو تجاوز لترخيص Minecraft؛ تسجيل الدخول الرسمي مطلوب لتشغيل اللعبة في هذا الإصدار.
+- قائمة إصدارات Minecraft الرسمية، Vanilla وFabric، تثبيت وإصلاح وتشغيل، وتحكم RAM.
+- ملفات لعب منفصلة؛ حذف مدخل الملف الشخصي لا يحذف مجلد اللعبة أو العوالم.
+- مكتبة Modrinth بصور المودات، الأسماء، الوصف، الناشر وعدد التنزيلات.
+- فلاتر: مودات Fabric، Shaders، Resource Packs.
+- تنزيل الملفات من CDN الرسمي لـ Modrinth مع التحقق من SHA-512 قبل التثبيت.
+- تثبيت المودات في `mods`، الشيدرز في `shaderpacks`، وحزم الموارد في `resourcepacks`.
+- سجل تشخيص وفتح مجلدات اللعبة والملفات المثبتة.
 
 ## التقنية
-- C# / WPF.
-- .NET 10.
-- CmlLib.Core 4.0.4.
-- CmlLib.Core.Auth.Microsoft 3.5.2.
-- Modrinth API v2.
+C# / WPF / .NET 10، CmlLib.Core 4.0.4، CmlLib.Core.Auth.Microsoft 3.5.2، Modrinth API v2.
 
-## البناء والاختبارات الآلية
-- GitHub Actions يبني نسخة Windows x64 ذاتية الاحتواء بنجاح.
-- آخر بناء داخلي: [KOKI Native Windows Preview](https://github.com/chakib5113-coder/kokiclient/actions/runs/50048804498).
-- Artifact الناتج اسمه `KOKI-Native-Windows-x64-INTERNAL-UNSIGNED`.
-- ملف EXE ذاتي الاحتواء داخل أرشيف الاختبار، وحجمه نحو 75.9 MB.
-
-## ما لم يتم اختباره بعد
-نجاح البناء لا يساوي نجاح التشغيل على جهاز لاعب. لم يتم حتى الآن تنفيذ اختبار يدوي على Windows لحساب Microsoft، وتنزيل Minecraft، وتشغيل Vanilla أو Fabric، أو اختبار تنزيل مود من Modrinth داخل اللعبة. توافق CmlLib مع Minecraft 1.21.11 يحتاج اختبارًا فعليًا قبل ادعاء دعمه الكامل.
-
-## بيانات اللاعب
-تُحفظ ملفات إعدادات KOKI في `%APPDATA%\KOKI Launcher`. لكل ملف شخصي مجلد مستقل تحت `Profiles\<profile-id>\game`. عند حذف الملف الشخصي من القائمة تبقى ملفات اللعبة والعوالم على القرص.
-
-## البناء محليًا
-المتطلبات: Windows x64 و.NET 10 SDK.
-
-~~~powershell
+## البناء
+GitHub Actions يبني نسخة Windows x64 ذاتية الاحتواء عبر:
+```powershell
 dotnet restore .\native\KOKI.Launcher\KOKI.Launcher.csproj
 dotnet build .\native\KOKI.Launcher\KOKI.Launcher.csproj -c Release
-~~~
-
-نشر نسخة داخلية للاختبار:
-
-~~~powershell
 dotnet publish .\native\KOKI.Launcher\KOKI.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-~~~
+```
+
+## ملاحظات الاختبار
+نجاح البناء يثبت ترجمة الكود وإنشاء الحزمة فقط. يجب تجربة تسجيل دخول Microsoft، عرض السكن، تشغيل Vanilla/Fabric، البحث وتثبيت كل نوع من Modrinth على Windows فعلي قبل الإعلان عن النسخة بأنها مستقرة. توافق Minecraft 1.21.11 يحتاج تحقق تشغيل واقعي.
 
 ## الأمان والتوزيع
-- هذه النسخة **داخلية غير موقّعة** وليست للنشر العام.
-- لا تطلب من المستخدمين تعطيل Smart App Control أو Windows Defender.
-- زر التنزيل العام في الموقع سيبقى معطّلًا حتى اكتمال اختبار Windows الفعلي وتوفير توقيع/توزيع موثوق.
-- مسار التوزيع المخطط هو MSIX عبر Microsoft Store بعد المراجعة. لا نعد بأن EXE غير موقّع سيتجاوز Smart App Control.
-- لا تدخل كلمة مرور Microsoft في نافذة غير رسمية أو غير متوقعة.
+- حسابات Microsoft الرسمية فقط. كلمة المرور لا تُطلب داخل KOKI؛ استخدم نافذة Microsoft الرسمية.
+- هذه حزمة تطوير غير موقّعة وليست جاهزة للتوزيع العام.
+- لا تعطّل Smart App Control أو Windows Defender.
+- لا توزّع نسخة GitHub Actions الداخلية؛ زر تنزيل الموقع يبقى مغلقًا حتى اختبار التثبيت وتوفير توزيع موثوق.
