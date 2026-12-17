@@ -1,13 +1,13 @@
 {
   "product": "KOKI CLIENT",
   "channel": "native-rebuild",
-  "latestVersion": "native-preview",
+  "latestVersion": "3.1.0-preview.1",
   "releaseDate": null,
   "platforms": {
     "windows": {
       "releases": [
         {
-          "version": "native-preview",
+          "version": "3.1.0-preview.1",
           "status": "preparing",
           "url": null,
           "file": null,
@@ -15,7 +15,7 @@
           "sha256": null,
           "architecture": "x64",
           "releaseDate": null,
-          "notes": "Python releases withdrawn. Native C# WPF/.NET 10 rebuild is in development. No public installer until Windows testing and trusted distribution are complete."
+          "notes": "Native C# / WPF / .NET 10 UI refresh with navigation pages, profile cards, 3D skin preview, local server favorites, Modrinth browser and installed mod manager. Internal build only; manual Windows runtime QA and trusted signing are not complete. Public download remains disabled."
         }
       ]
     }
