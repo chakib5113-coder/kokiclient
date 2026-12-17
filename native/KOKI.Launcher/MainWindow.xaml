@@ -279,10 +279,21 @@
                                     <GradientStop Color="#FF080B0E" Offset="1"/>
                                 </LinearGradientBrush>
                             </Grid.Background>
-                            <Canvas IsHitTestVisible="False" Opacity="0.32">
-                                <Ellipse Width="260" Height="260" Fill="#FF5C2B70" Canvas.Left="80" Canvas.Top="55"/>
-                                <Ellipse Width="180" Height="180" Fill="#FFB45E1C" Canvas.Right="120" Canvas.Top="130"/>
-                                <Rectangle Width="1500" Height="1" Fill="#55FFFFFF" Canvas.Left="0" Canvas.Bottom="120"/>
+                            <Canvas IsHitTestVisible="False" Opacity="0.78">
+                                <Ellipse Width="380" Height="380" Fill="#225F2C78" Canvas.Left="110" Canvas.Top="10"/>
+                                <Ellipse Width="280" Height="280" Fill="#228F4B1B" Canvas.Right="100" Canvas.Top="95"/>
+                                <Polygon Points="55,250 145,207 365,220 452,270 404,315 118,302" Fill="#FF33313A"/>
+                                <Polygon Points="55,250 145,207 365,220 452,270 404,285 118,274" Fill="#FF57515C"/>
+                                <Rectangle Width="270" Height="32" Fill="#FF46424B" Canvas.Left="112" Canvas.Top="270"/>
+                                <Rectangle Width="238" Height="24" Fill="#FF292832" Canvas.Left="140" Canvas.Top="302"/>
+                                <Polygon Points="690,280 752,245 902,254 948,285 910,315 728,311" Fill="#FF38333F"/>
+                                <Polygon Points="690,280 752,245 902,254 948,285 910,296 728,294" Fill="#FF5A505D"/>
+                                <Rectangle Width="120" Height="28" Fill="#FF302B36" Canvas.Left="748" Canvas.Top="285"/>
+                                <Rectangle Width="16" Height="180" Fill="#FF17151D" Canvas.Left="1010" Canvas.Top="205"/>
+                                <Rectangle Width="24" Height="130" Fill="#FF221D29" Canvas.Left="1018" Canvas.Top="245"/>
+                                <Polygon Points="0,590 210,530 460,555 720,500 1000,550 1160,520 1160,760 0,760" Fill="#55100F16"/>
+                                <Rectangle Width="1500" Height="1" Fill="#33FFFFFF" Canvas.Left="0" Canvas.Top="548"/>
+                                <Rectangle Width="1500" Height="1" Fill="#22FFFFFF" Canvas.Left="0" Canvas.Top="606"/>
                             </Canvas>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -454,10 +465,12 @@
                                                 <TextBlock Text="{Binding Loader}" FontSize="8" Foreground="{DynamicResource KokiOrange}" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </StackPanel>
-                                        <Grid Grid.Row="1">
-                                            <Button Content="فتح المجلد" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Padding="12,7" Click="OpenCardProfileFolder_Click"/>
-                                            <Button Content="الإعدادات" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" Padding="12,7" Click="OpenSelectedProfile_Click"/>
-                                        </Grid>
+                                        <UniformGrid Grid.Row="1" Columns="4">
+                                            <Button Content="المجلد" Style="{StaticResource ActionButton}" Padding="4,6" Margin="2" Click="OpenCardProfileFolder_Click"/>
+                                            <Button Content="فتح" Style="{StaticResource ActionButton}" Padding="4,6" Margin="2" Click="OpenSelectedProfile_Click"/>
+                                            <Button Content="المودات" Style="{StaticResource ActionButton}" Padding="4,6" Margin="2" Click="ExploreCardProfile_Click"/>
+                                            <Button Content="حذف" Style="{StaticResource ActionButton}" Padding="4,6" Margin="2" Click="DeleteCardProfile_Click"/>
+                                        </UniformGrid>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -494,7 +507,7 @@
                                 <ComboBoxItem Content="Shaders" Tag="shader"/>
                             </ComboBox>
                             <Button x:Name="ModSearchButton" Content="بحث في Modrinth" Style="{StaticResource PrimaryButton}" Padding="18,8" Margin="8,0,0,0" Click="SearchMods_Click"/>
-                            <Button Content="CurseForge ↗" Style="{StaticResource ActionButton}" Margin="8,0,0,0" ToolTip="فتح موقع CurseForge. الربط المباشر يحتاج مفتاح API"/>
+                            <Button Content="CurseForge ↗" Style="{StaticResource ActionButton}" Margin="8,0,0,0" ToolTip="فتح مكتبة CurseForge على الويب" Click="OpenCurseForge_Click"/>
                             <Border Background="#FF12251E" BorderBrush="#FF28533E" BorderThickness="1" CornerRadius="7" Padding="12,7" Margin="8,0,0,0">
                                 <TextBlock Text="✓  MODRINTH VERIFIED DOWNLOADS" Foreground="#FF8DD5A8" FontSize="8" VerticalAlignment="Center"/>
                             </Border>
