@@ -1,17 +1,25 @@
 # KOKI CLIENT
 
-موقع KOKI الرسمي يعمل عبر GitHub Pages:
-https://chakib5113-coder.github.io/kokiclient/
+الموقع الرسمي: https://chakib5113-coder.github.io/kokiclient/
 
 ## حالة المشروع
-تم سحب حزم Python القديمة. يجري تطوير KOKI كتطبيق Windows أصلي باستخدام C# وWPF و.NET 10.
+KOKI يجري تطويره كتطبيق Windows أصلي باستخدام C# وWPF و.NET 10. تم سحب حزم Python القديمة. زر التنزيل العام معطّل حتى اكتمال اختبار Windows الفعلي وتوفير توزيع موثوق.
 
-زر التنزيل العام معطّل إلى حين إكمال اختبار Windows الحقيقي والتوقيع/التوزيع الموثوق. لا تشغّل حزم Python القديمة ولا تطلب من المستخدمين تعطيل Smart App Control.
+## KOKI Native
+المصدر: [native/KOKI.Launcher](native/KOKI.Launcher)
 
-## المشروع الأصلي الجديد
-- المصدر: [native/KOKI.Launcher](native/KOKI.Launcher)
-- الميزات الحالية: تسجيل دخول Microsoft، ملفات لعب منفصلة، اختيار إصدارات Minecraft، Vanilla/Fabric، RAM، تثبيت/إصلاح ملفات اللعبة، تشغيل Minecraft، وسجل تشخيص.
-- آخر بناء Windows x64 ناجح: [GitHub Actions](https://github.com/chakib5113-coder/kokiclient/actions/runs/50046715196).
-- Artifact الناتج داخلي غير موقّع؛ ليس إصدارًا عامًا.
+الميزات الحالية في النموذج:
+- تسجيل الدخول بحساب Microsoft.
+- Vanilla وFabric.
+- ملفات لعب منفصلة مع حفظ إصدار اللعبة وRAM.
+- اختيار إصدارات Minecraft وتثبيتها وإصلاح ملفاتها وتشغيلها.
+- مكتبة Modrinth لمودات Fabric، مع التحقق من SHA-512.
+- حذف ملف شخصي دون حذف العوالم أو مجلد اللعبة.
+- سجل تشخيص.
 
-راجع [دليل التطوير العربي](native/README_AR.md) لمعرفة المتطلبات وطريقة البناء وحدود الاختبار.
+## بناء Windows
+آخر بناء Windows x64 الناجح: [GitHub Actions](https://github.com/chakib5113-coder/kokiclient/actions/runs/50048804498).
+
+Artifact الاختبار الداخلي غير موقّع، وليس نسخة عامة. تسجيل الدخول وتشغيل Minecraft وتنزيل المودات تحتاج اختبارًا يدويًا على Windows قبل النشر.
+
+راجع [دليل التطوير العربي](native/README_AR.md).
