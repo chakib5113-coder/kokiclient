@@ -328,7 +328,12 @@
                                                 <ComboBoxItem Content="Vanilla" Tag="Vanilla"/>
                                                 <ComboBoxItem Content="Fabric" Tag="Fabric"/>
                                             </ComboBox>
-                                            <Button x:Name="PlayButton" Content="▶  PLAY" Width="188" Height="54" Style="{StaticResource PrimaryButton}" FontSize="17" Margin="0,8,0,0" IsEnabled="False" Click="PlayButton_Click"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <Button x:Name="PlayButton" Content="▶ PLAY" Width="150" Height="52" Style="{StaticResource PrimaryButton}" FontSize="15" IsEnabled="False" Click="PlayButton_Click"/>
+                                                <Button x:Name="InstallButton" Content="↓ تثبيت" Width="112" Height="52" Style="{StaticResource ActionButton}" Margin="7,0,0,0" Click="InstallButton_Click"/>
+                                                <Button x:Name="RepairButton" Content="فحص" Width="68" Height="52" Style="{StaticResource ActionButton}" Margin="7,0,0,0" Click="InstallButton_Click"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="StatusText" Text="جاهز. سجّل الدخول ثم اختر Play." FontSize="8" Foreground="#FFE0B17C" TextWrapping="Wrap" Margin="0,7,0,0" MaxWidth="345"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -858,11 +863,8 @@
                                 </Grid>
                                 <ProgressBar x:Name="InstallProgress" Grid.Row="1" Minimum="0" Maximum="100" Value="0" Background="#FF272D37" Foreground="{DynamicResource KokiOrange}"/>
                                 <TextBlock x:Name="ProgressMessage" Grid.Row="2" Text="بانتظار العملية." FontSize="9" Foreground="#FF9BA5B1" Margin="0,8,0,0"/>
-                                <TextBlock x:Name="StatusText" Visibility="Collapsed"/>
                             </Grid>
                         </Border>
-                        <Button x:Name="InstallButton" Content="تثبيت / إصلاح Minecraft" Style="{StaticResource ActionButton}" Visibility="Collapsed" Click="InstallButton_Click"/>
-                        <Button x:Name="RepairButton" Content="فحص الملفات" Style="{StaticResource ActionButton}" Visibility="Collapsed" Click="InstallButton_Click"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
