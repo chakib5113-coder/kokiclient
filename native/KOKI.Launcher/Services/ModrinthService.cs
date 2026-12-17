@@ -152,6 +152,97 @@ public static class ModrinthService
                 File.Delete(temporary);
         }
     }
+
+    /// <summary>
+    /// Installs a curated Fabric performance preset from Modrinth.
+    /// Each project is resolved by its exact slug and must have a release for the selected game version.
+    /// Every downloaded file is SHA-512 verified by InstallLatestCompatibleAsync.
+    /// </summary>
+    public static async Task<PerformancePresetInstallResult> InstallPerformancePresetAsync(
+        string gameVersion,
+        string destinationDirectory,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var preset = new (string Name, string Slug)[]
+        {
+            ("Fabric API", "fabric-api"),
+            ("Sodium", "sodium"),
+            ("Lithium", "lithium"),
+            ("FerriteCore", "ferrite-core"),
+            ("Entity Culling", "entityculling"),
+            ("ImmediatelyFast", "immediatelyfast")
+        };
+
+        var result = new PerformancePresetInstallResult();
+        foreach (var item in preset)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report($"التحقق من {item.Name} لإصدار Minecraft {gameVersion}...");
+
+            try
+            {
+                var projectUrl = $"https://api.modrinth.com/v2/project/{Uri.EscapeDataString(item.Slug)}";
+                using var projectResponse = await Http.GetAsync(projectUrl, cancellationToken);
+                if (projectResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    result.Skipped.Add($"{item.Name}: المشروع غير متاح.");
+                    continue;
+                }
+
+                projectResponse.EnsureSuccessStatusCode();
+                var details = await projectResponse.Content.ReadFromJsonAsync<ModrinthProjectDetails>(
+                    cancellationToken: cancellationToken);
+                if (details is null || string.IsNullOrWhiteSpace(details.Id))
+                {
+                    result.Skipped.Add($"{item.Name}: بيانات المشروع غير مكتملة.");
+                    continue;
+                }
+
+                var project = new ModrinthProject
+                {
+                    ProjectId = details.Id,
+                    Slug = details.Slug ?? item.Slug,
+                    Title = details.Title ?? item.Name,
+                    Description = details.Description ?? "",
+                    Downloads = details.Downloads,
+                    IconUrl = details.IconUrl
+                };
+
+                var installedPath = await InstallLatestCompatibleAsync(
+                    project, gameVersion, "mod", destinationDirectory, progress, cancellationToken);
+                result.Installed.Add($"{item.Name} ({Path.GetFileName(installedPath)})");
+            }
+            catch (InvalidOperationException ex)
+            {
+                result.Skipped.Add($"{item.Name}: {ex.Message}");
+            }
+            catch (HttpRequestException ex)
+            {
+                result.Skipped.Add($"{item.Name}: تعذر الاتصال ({ex.Message})");
+            }
+        }
+
+        return result;
+    }
+
+}
+
+
+public sealed class ModrinthProjectDetails
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("slug")] public string? Slug { get; set; }
+    [JsonPropertyName("title")] public string? Title { get; set; }
+    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("downloads")] public long Downloads { get; set; }
+    [JsonPropertyName("icon_url")] public string? IconUrl { get; set; }
+}
+
+public sealed class PerformancePresetInstallResult
+{
+    public List<string> Installed { get; set; } = [];
+    public List<string> Skipped { get; set; } = [];
 }
 
 public sealed class ModrinthSearchResponse
