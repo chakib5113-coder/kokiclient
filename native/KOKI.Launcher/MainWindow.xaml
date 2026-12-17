@@ -205,129 +205,7 @@
                     </Border>
                 </Grid>
 
-
-    private async void SearchMods_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy || _activeProfile is null)
-            return;
-
-        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
-        {
-            ModSearchStatus.Text = "اختر Fabric من محرك التشغيل أولاً للبحث عن مودات Fabric.";
-            return;
-        }
-
-        var query = ModSearchBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            ModSearchStatus.Text = "اكتب اسم المود الذي تريد البحث عنه.";
-            return;
-        }
-
-        SetBusy(true);
-        _modResults.Clear();
-        InstallModButton.IsEnabled = false;
-        ModSearchStatus.Text = $"يتم البحث عن مودات متوافقة مع Minecraft {GetSelectedVersion()}...";
-        try
-        {
-            var results = await ModrinthService.SearchFabricModsAsync(query, GetSelectedVersion());
-            foreach (var mod in results)
-                _modResults.Add(mod);
-
-            ModSearchStatus.Text = results.Count == 0
-                ? "لم نجد مودات متوافقة مع هذا الإصدار. جرّب اسمًا آخر أو إصدار Minecraft مختلفًا."
-                : $"وجدنا {results.Count} مودًا متوافقًا. اختر مودًا ثم اضغط تثبيت.";
-            WriteLog($"Modrinth search returned {results.Count} results for '{query}'.");
-        }
-        catch (Exception ex)
-        {
-            ModSearchStatus.Text = "تعذر البحث في Modrinth. تحقق من الإنترنت.";
-            WriteException("Modrinth search failed", ex);
-        }
-        finally
-        {
-            SetBusy(false);
-            RefreshLogPreview();
-        }
-    }
-
-    private void ModsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ModsList.SelectedItem is not ModrinthProject project)
-        {
-            SelectedModTitle.Text = "لم تختر مودًا";
-            SelectedModDescription.Text = "اختر مودًا من القائمة لعرض تفاصيله.";
-            SelectedModDownloads.Text = "";
-            InstallModButton.IsEnabled = false;
-            return;
-        }
-
-        SelectedModTitle.Text = project.Title;
-        SelectedModDescription.Text = project.Description;
-        SelectedModDownloads.Text = $"{project.Downloads:N0} تحميل · Modrinth";
-        InstallModButton.IsEnabled =
-            !_busy && _activeProfile is not null &&
-            string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private async void InstallMod_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy || _activeProfile is null || ModsList.SelectedItem is not ModrinthProject project)
-            return;
-
-        if (!string.Equals(_activeProfile.Loader, "Fabric", StringComparison.OrdinalIgnoreCase))
-        {
-            ModSearchStatus.Text = "ثبّت المودات في ملف شخصي يستخدم Fabric فقط.";
-            return;
-        }
-
-        SetBusy(true);
-        InstallModButton.IsEnabled = false;
-        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
-        var progress = new Progress<string>(message =>
-        {
-            ProgressMessage.Text = message;
-            ModSearchStatus.Text = message;
-        });
-
-        try
-        {
-            var installedPath = await ModrinthService.InstallLatestCompatibleAsync(
-                project, GetSelectedVersion(), modsDirectory, progress);
-            StatusText.Text = $"تم تثبيت {project.Title}.";
-            ModSearchStatus.Text = $"تم التثبيت: {Path.GetFileName(installedPath)}";
-            WriteLog($"Installed Modrinth project {project.ProjectId} into {_activeProfile.Name}.");
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = "تعذر تثبيت المود.";
-            ModSearchStatus.Text = ex.Message;
-            WriteException($"Modrinth install failed for {project.ProjectId}", ex);
-            MessageBox.Show(
-                "تعذر تثبيت المود. لم نحتفظ بالملف إذا فشل التحقق من بصمة SHA-512.\n\n" + ex.Message,
-                "KOKI CLIENT — Modrinth",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-        }
-        finally
-        {
-            SetBusy(false);
-            ModsList_SelectionChanged(ModsList, new SelectionChangedEventArgs(
-                Selector.SelectionChangedEvent, new List<object>(), new List<object>()));
-            RefreshLogPreview();
-        }
-    }
-
-    private void OpenModsFolder_Click(object sender, RoutedEventArgs e)
-    {
-        if (_activeProfile is null)
-            return;
-
-        var modsDirectory = Path.Combine(_activeProfile.GameDirectory, "mods");
-        Directory.CreateDirectory(modsDirectory);
-        OpenInExplorer(modsDirectory);
-    }
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,18">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,18">
                     <StackPanel>
                         <Grid Margin="0,0,0,12">
                             <StackPanel>
@@ -365,7 +243,7 @@
                                                         <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" />
                                                         <TextBlock Text="{Binding Description}" Foreground="{StaticResource KokiMuted}" FontSize="9" TextTrimming="CharacterEllipsis" MaxWidth="520" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Downloads, StringFormat={}{0:N0} تحميل}" Foreground="{StaticResource KokiOrange}" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Downloads, StringFormat={}{0:N0}}" Foreground="{StaticResource KokiOrange}" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Left" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
