@@ -2,38 +2,32 @@
 
 صفحة إطلاق ثابتة لمشروع KOKI CLIENT، بالعربية والإنجليزية، ومهيأة للنشر على GitHub Pages.
 
-## الملفات
-- `index.html` — الموقع والتصميم والسلوك.
-- `assets/koki-cookie.svg` — شعار KOKI.
-- `downloads.json` — بيانات إصدار Windows 1.7.0 وحالة رابط التنزيل.
-- `downloads/` — مكان حزم التنزيل الرسمية.
-
-## تفعيل الموقع على GitHub Pages
-1. افتح [إعدادات Pages](https://github.com/chakib5113-coder/kokiclient/settings/pages).
-2. من **Build and deployment** اختر **Deploy from a branch**.
-3. عند **Branch** اختر `main`، ثم المجلد `/(root)).
-4. اضغط **Save**.
-5. انتظر حتى يظهر عنوان الموقع في الصفحة نفسها.
-
-العنوان المتوقع بعد التفعيل:
-https://chakib5113-coder.github.io/kokiclient/
+## الإصدار الحالي
+- الإصدار الجديد: **1.7.1 Windows Fix**.
+- حالة التنزيل: قيد الرفع؛ لن يتفعّل زر التحميل قبل وجود الملف داخل المستودع.
+- الحزمة: `KOKI-Client-1.7.1-Windows-FIX.zip` — Windows x64 فقط.
+- بصمة SHA-256:
+`f9add92d028ea84ee5f6ea1904c56380bd92f4594e5ddaa8feef0ad7e772b1e0`
 
 ## رفع حزمة Windows
-الحزمة الموجودة حالياً هي ZIP وليست EXE مستقلاً. لرفع الملف:
 1. افتح مجلد [downloads](https://github.com/chakib5113-coder/kokiclient/tree/main/downloads).
 2. اضغط **Add file** ثم **Upload files**.
-3. ارفع `KOKI-Client-1.7.0-Windows-x64.zip` واضغط **Commit changes**.
+3. ارفع `KOKI-Client-1.7.1-Windows-FIX.zip` واضغط **Commit changes**.
+4. بعد التحقق من وجود الملف، غيّر حالة الإصدار في `downloads.json` إلى `released`.
 
-بعد الرفع، افتح `downloads.json` وغيّر `status` من `preparing` إلى `released`، واجعل `url` يساوي:
-`/kokiclient/downloads/KOKI-Client-1.7.0-Windows-x64.zip`
+## تفعيل الموقع على GitHub Pages
+النشر يتم تلقائياً عبر GitHub Actions عند تحديث فرع `main`.
+العنوان:
+https://chakib5113-coder.github.io/kokiclient/
 
-بصمة SHA-256 الحالية للحزمة:
-`3fe75f6f3584f41ee618fae05ee6266810bc0b1ac903646334c6b7e4d9a53ba3`
+## التثبيت
+1. فك ضغط ZIP بالكامل إلى مجلد عادي.
+2. شغّل `KOKI-CLIENT-SETUP.bat`.
+3. اترك نافذة المثبّت مفتوحة حتى تظهر رسالة النجاح ويفتح KOKI.
+4. المتطلبات: Windows 10 x64 إصدار 1809 أو أحدث، أو Windows 11 x64. يستخدم هذا الإصدار Python 3.13 x64 ويثبتها عبر WinGet عند الحاجة.
+5. يحتاج التثبيت الأول إلى اتصال إنترنت.
 
-لا تعدّل البصمة إلا إذا تغير ملف ZIP نفسه.
-
-## تثبيت KOKI
-فك الضغط إلى مجلد عادي، ثم شغّل `KOKI-CLIENT-SETUP.bat`. يتطلب ذلك Windows 10 x64 إصدار 1809 أو أحدث، أو Windows 11 x64. يلزم اتصال إنترنت عند أول تثبيت.
+الحزمة ZIP وليست ملف EXE مستقلاً. لا تحذف مجلد بيانات المستخدم `%APPDATA%\\KOKI Launcher` لأنه يحتوي ملفات اللاعب والعوالم والإعدادات.
 
 ## الخصوصية والحماية
 - الصفحة ثابتة ولا تحتوي تسجيل دخول أو قاعدة بيانات أو نموذج كلمات مرور.
