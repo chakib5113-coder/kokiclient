@@ -1,0 +1,181 @@
+<Window x:Class="KOKI.Launcher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KOKI CLIENT"
+        Width="1180" Height="760" MinWidth="980" MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource KokiBackground}"
+        Foreground="{StaticResource KokiText}"
+        FontFamily="Segoe UI">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="218" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="#FF111115" BorderBrush="#FF26252A" BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True" Margin="18,22">
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,34">
+                        <Grid Width="44" Height="44">
+                            <Ellipse Fill="#FFFF9A42" />
+                            <Ellipse Fill="#FF5E2B14" Width="5" Height="5" Margin="9,10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                            <Ellipse Fill="#FF5E2B14" Width="5" Height="5" Margin="0,9,10,0" HorizontalAlignment="Right" VerticalAlignment="Top" />
+                            <Ellipse Fill="#FF5E2B14" Width="5" Height="5" Margin="0,0,0,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+                            <Ellipse Fill="#FF5E2B14" Width="5" Height="5" Margin="9,0,0,11" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+                        </Grid>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="KOKI" FontSize="20" FontWeight="Black" />
+                            <TextBlock Text="CLIENT" FontSize="10" Foreground="{StaticResource KokiOrange}" FontWeight="Bold" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="القائمة الرئيسية" FontSize="11" Foreground="{StaticResource KokiMuted}" Margin="4,0,0,10" />
+                    <Border Background="#FF2A1D15" CornerRadius="9" Padding="12,11" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⌂" FontSize="18" Foreground="{StaticResource KokiOrange}" Width="28" />
+                            <TextBlock Text="الرئيسية" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="Transparent" CornerRadius="9" Padding="12,11" Margin="0,0,0,5">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="▦" FontSize="17" Foreground="{StaticResource KokiMuted}" Width="28" />
+                            <TextBlock Text="الملفات الشخصية · قريباً" Foreground="{StaticResource KokiMuted}" VerticalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="Transparent" CornerRadius="9" Padding="12,11" Margin="0,0,0,5">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="◇" FontSize="17" Foreground="{StaticResource KokiMuted}" Width="28" />
+                            <TextBlock Text="المودات · قريباً" Foreground="{StaticResource KokiMuted}" VerticalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="Transparent" CornerRadius="9" Padding="12,11" Margin="0,0,0,5">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⚙" FontSize="17" Foreground="{StaticResource KokiMuted}" Width="28" />
+                            <TextBlock Text="الإعدادات · قريباً" Foreground="{StaticResource KokiMuted}" VerticalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <Border DockPanel.Dock="Bottom" Background="#FF1A1715" BorderBrush="#FF3A2A1F" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,18,0,0">
+                    <StackPanel>
+                        <TextBlock Text="KOKI NATIVE" Foreground="{StaticResource KokiOrange}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="معاينة داخلية" FontWeight="Bold" Margin="0,5,0,2" />
+                        <TextBlock Text="الإصدار الأصلي قيد البناء والاختبار." Foreground="{StaticResource KokiMuted}" FontSize="10" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Column="1" Margin="30,25,30,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,22">
+                <StackPanel>
+                    <TextBlock Text="KOKI CLIENT / WINDOWS" Foreground="{StaticResource KokiOrange}" FontSize="10" FontWeight="Bold" />
+                    <TextBlock Text="مرحباً بك في KOKI" FontSize="25" FontWeight="Bold" Margin="0,4,0,0" />
+                </StackPanel>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#FF1C1C21" CornerRadius="20" Padding="13,7">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#FFDF9B39" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Native Preview · .NET 10" FontSize="11" Foreground="{StaticResource KokiMuted}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border CornerRadius="20" Padding="30" Margin="0,0,0,18" BorderBrush="#FF50301A" BorderThickness="1">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#FF28190F" Offset="0" />
+                                <GradientStop Color="#FF15151A" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="190" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="PLAY BETTER. PLAY YOUR WAY." Foreground="{StaticResource KokiOrange}" FontSize="11" FontWeight="Bold" />
+                                <TextBlock Text="ماينكرافت، على طريقتك." FontSize="32" FontWeight="Black" Margin="0,10,0,7" />
+                                <TextBlock Text="نعيد بناء KOKI كتطبيق Windows أصلي، بدون Python أو سكربتات تثبيت." FontSize="13" Foreground="#FFD2C7BC" TextWrapping="Wrap" MaxWidth="560" />
+                                <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+                                    <Button x:Name="LoginButton" Content="تسجيل دخول Microsoft" Style="{StaticResource PrimaryButton}" Click="LoginButton_Click" />
+                                    <Button x:Name="PlayButton" Content="تشغيل Minecraft" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" IsEnabled="False" Click="PlayButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                            <Grid Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Width="150" Height="150">
+                                <Ellipse Fill="#44FF7A1A" />
+                                <Ellipse Width="124" Height="124" Fill="#FFFF9A42" />
+                                <Grid Width="100" Height="100">
+                                    <Ellipse Fill="#FF5E2B14" Width="12" Height="12" Margin="22,22,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                                    <Ellipse Fill="#FF5E2B14" Width="12" Height="12" Margin="0,22,22,0" HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                    <Ellipse Fill="#FF5E2B14" Width="12" Height="12" Margin="0,0,0,18" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+                                    <Ellipse Fill="#FF5E2B14" Width="9" Height="9" Margin="22,0,0,22" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <Grid Margin="0,0,0,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.4*" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="{StaticResource KokiPanel}" BorderBrush="#FF2A292E" BorderThickness="1" CornerRadius="16" Padding="18" Margin="0,0,9,0">
+                            <StackPanel>
+                                <TextBlock Text="حالة الحساب" Foreground="{StaticResource KokiMuted}" FontSize="11" />
+                                <TextBlock x:Name="PlayerText" Text="لم يتم تسجيل الدخول" FontSize="20" FontWeight="Bold" Margin="0,7,0,5" />
+                                <TextBlock x:Name="StatusText" Text="سجّل الدخول بحساب Microsoft لبدء الاختبار." Foreground="{StaticResource KokiMuted}" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Background="{StaticResource KokiPanel}" BorderBrush="#FF2A292E" BorderThickness="1" CornerRadius="16" Padding="18" Margin="9,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="إصدار Minecraft" Foreground="{StaticResource KokiMuted}" FontSize="11" />
+                                <TextBlock Text="1.21.11 · Vanilla" FontSize="20" FontWeight="Bold" Margin="0,7,0,5" />
+                                <TextBlock Text="يلزم اختبار توافق محرك Minecraft قبل النشر العام." Foreground="{StaticResource KokiMuted}" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Border Background="{StaticResource KokiPanel}" BorderBrush="#FF2A292E" BorderThickness="1" CornerRadius="16" Padding="18" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="إعدادات التشغيل" FontSize="15" FontWeight="Bold" />
+                                <TextBlock Text="Windows x64" Foreground="{StaticResource KokiOrange}" FontSize="11" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid Margin="0,15,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="180" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="ذاكرة RAM المخصصة" Foreground="{StaticResource KokiMuted}" FontSize="11" />
+                                    <TextBlock x:Name="RamValueText" Text="4 GB" FontSize="18" FontWeight="Bold" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="RamCombo" Grid.Column="1" SelectedIndex="1" Height="36" VerticalAlignment="Center" Background="#FF24242A" Foreground="White" SelectionChanged="RamCombo_SelectionChanged">
+                                    <ComboBoxItem Content="2 GB" Tag="2048" />
+                                    <ComboBoxItem Content="4 GB" Tag="4096" />
+                                    <ComboBoxItem Content="6 GB" Tag="6144" />
+                                    <ComboBoxItem Content="8 GB" Tag="8192" />
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource KokiPanel}" BorderBrush="#FF2A292E" BorderThickness="1" CornerRadius="16" Padding="18">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="تقدم العملية" FontSize="15" FontWeight="Bold" />
+                                <TextBlock x:Name="ProgressPercentText" Text="0%" Foreground="{StaticResource KokiOrange}" FontSize="11" HorizontalAlignment="Right" />
+                            </Grid>
+                            <ProgressBar x:Name="InstallProgress" Height="8" Minimum="0" Maximum="100" Value="0" Margin="0,13,0,8" Background="#FF2A2A30" Foreground="{StaticResource KokiOrange}" />
+                            <TextBlock x:Name="ProgressMessage" Text="بانتظار تسجيل الدخول." Foreground="{StaticResource KokiMuted}" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Row="2" Margin="0,16,0,0">
+                <TextBlock Text="KOKI NATIVE · INTERNAL PREVIEW · NOT FOR PUBLIC DISTRIBUTION" FontSize="9" Foreground="#FF77717B" />
+                <TextBlock Text="C# / WPF / .NET 10 LTS" FontSize="9" Foreground="{StaticResource KokiOrange}" HorizontalAlignment="Right" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
