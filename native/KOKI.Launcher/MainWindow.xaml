@@ -394,9 +394,7 @@
                         </Border>
                     </StackPanel>
 
-                    <Border Grid.Column="0" Grid.Row="1" Visibility="Collapsed">
-                        <TextBlock x:Name="SystemInfoText"/>
-                    </Border>
+                    
                 </Grid>
             </TabItem>
 
