@@ -58,8 +58,8 @@ h1{font-size:clamp(48px,7vw,82px);line-height:1.08;letter-spacing:-.05em;margin:
     <h3>Windows 10 / 11</h3>
     <p class="muted" data-ar="x64 · يتطلب اتصال إنترنت عند التثبيت الأول" data-en="x64 · Internet required for the first installation">x64 · يتطلب اتصال إنترنت عند التثبيت الأول</p>
     <div class="release-row">
-     <div class="release-name"><span data-ar="KOKI CLIENT NATIVE" data-en="KOKI CLIENT NATIVE">KOKI CLIENT NATIVE</span><small id="packageInfo" data-ar="KOKI Native 3.1.0-preview.1 · نسخة اختبار داخلية" data-en="KOKI Native 2.1.0-preview.1 · Internal test build">KOKI Native 2.1.0-preview.1 · نسخة اختبار داخلية</small></div>
-     <a id="downloadButton" class="download-btn" href="#downloads" aria-disabled="true" tabindex="-1"><span data-ar="التثبيت غير متاح الآن" data-en="Installer not available yet">التثبيت غير متاح الآن</span> · .NET 10</a>
+     <div class="release-name"><span data-ar="KOKI CLIENT NATIVE" data-en="KOKI CLIENT NATIVE">KOKI CLIENT NATIVE</span><small id="packageInfo" data-ar="KokiClient.zip · الأرشيف المرفوع" data-en="KokiClient.zip · Uploaded archive">KOKI Native 2.1.0-preview.1 · نسخة اختبار داخلية</small></div>
+     <a id="downloadButton" class="download-btn" href="#downloads" aria-disabled="true" tabindex="-1"><span data-ar="تنزيل ملف ZIP" data-en="Download ZIP">تنزيل ملف ZIP</span> · ZIP</a>
     </div>
     <p class="notice" id="downloadNotice" data-ar="أصبح KOKI 3.1 تطبيق Windows أصليًا بـ C# و.NET 10، مع واجهة تنقّل جديدة وصفحات للعب والملفات الشخصية والمحتوى والسكن والسيرفرات. نسخة الاختبار الداخلية بُنيت بنجاح، لكن تسجيل الدخول وتشغيل Minecraft يحتاجان اختبارًا يدويًا، والملف غير موقّع. زر التنزيل العام سيبقى مغلقًا حتى اكتمال الاختبار والتوزيع الموثوق." data-en="KOKI 3.1 is now a native C# / .NET 10 Windows app with separate Play, Profiles, Explore, Looks and Servers pages. The internal build compiled successfully, but Microsoft sign-in and Minecraft gameplay still need manual testing and the package is unsigned. Public downloads stay disabled until QA and trusted distribution are complete.">سحبنا حزم Python السابقة لأنها لم تعمل بشكل موثوق مع حماية Windows. نعيد بناء KOKI كتطبيق Windows أصلي باستخدام C# و.NET 10. زر التثبيت معطّل مؤقتاً، وسنفعّله بعد نجاح اختبار التثبيت وتوفير توزيع موثوق. لا تحمّل أي حزمة قديمة.</p>
     </article>
@@ -107,7 +107,7 @@ h1{font-size:clamp(48px,7vw,82px);line-height:1.08;letter-spacing:-.05em;margin:
    if(r.sha256)document.getElementById('hashValue').textContent=r.sha256;
    if(r.fileSize)document.getElementById('packageInfo').textContent=(lang==='ar'?'حزمة ZIP · ':'ZIP package · ')+r.fileSize;
    const url=safeUrl(r.url);
-   if(r.status==='released'&&url){button.href=url;button.classList.add('ready');button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');const label=button.querySelector('span');if(label)label.textContent=lang==='ar'?'تثبيت KOKI':'Install KOKI';}
+   if(r.status==='released'&&url){button.href=url;button.classList.add('ready');button.removeAttribute('aria-disabled');button.removeAttribute('tabindex');const label=button.querySelector('span');if(label)label.textContent=lang==='ar'?'تنزيل ملف ZIP':'Download ZIP';}
  });
 })();
 </script>
