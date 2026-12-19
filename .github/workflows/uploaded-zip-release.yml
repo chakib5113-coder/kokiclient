@@ -1,0 +1,304 @@
+name: Build and publish KOKI Launcher Beta
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "incoming/KokiClient.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Install .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Install Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Gradle 9.2.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.0"
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Extract source and protect user data
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:GITHUB_WORKSPACE "incoming\KokiClient.zip"
+          if (-not (Test-Path -LiteralPath $archive)) { throw "Missing incoming/KokiClient.zip." }
+
+          $root = Join-Path $env:RUNNER_TEMP "KOKI-Source"
+          Expand-Archive -LiteralPath $archive -DestinationPath $root -Force
+          $project = Join-Path $root "kokiclient\kokiclient.csproj"
+          $installer = Join-Path $root "kokiclient\Installer\KOKILauncher.iss"
+          $gradleFile = Join-Path $root "KokiClientMod\build.gradle"
+
+          if (-not (Test-Path $project) -or -not (Test-Path $installer) -or -not (Test-Path $gradleFile)) {
+            throw "The ZIP does not contain the expected KOKI project structure."
+          }
+
+          $csprojText = Get-Content -LiteralPath $project -Raw
+          if ($csprojText -notmatch '<TargetFramework>net11.0-windows</TargetFramework>') {
+            throw "Unexpected .NET target framework. Expected net11.0-windows."
+          }
+
+          $iss = Get-Content -LiteralPath $installer -Raw
+          $iss = [regex]::Replace($iss, '(?ms)^\[UninstallDelete\]\s*.*?(?=^\[|\z)', '')
+          $iss = [regex]::Replace($iss, '(?m)^DefaultDirName=.*$', 'DefaultDirName={localappdata}\Programs\KOKI Launcher')
+          $iss = [regex]::Replace($iss, '(?m)^#define AppURL .*$', '#define AppURL "https://github.com/chakib5113-coder/kokiclient"')
+          if ($iss -notmatch '(?m)^PrivilegesRequired=') {
+            $setupLine = "[Setup]" + [Environment]::NewLine + "PrivilegesRequired=lowest"
+            $iss = [regex]::Replace($iss, '(?m)^\[Setup\]\s*$', $setupLine)
+          }
+          if ($iss -match '(?m)^\[UninstallDelete\]') { throw "Unsafe uninstall data deletion was not removed." }
+          if ($iss -notmatch '(?m)^DefaultDirName=\{localappdata\}\\Programs\\KOKI Launcher$') {
+            throw "Per-user installer destination could not be configured."
+          }
+          [System.IO.File]::WriteAllText($installer, $iss, [System.Text.UTF8Encoding]::new($false))
+
+          $readme = Join-Path $root "kokiclient\README.md"
+          if (Test-Path $readme) {
+            $readmeText = Get-Content -LiteralPath $readme -Raw
+            $readmeText = $readmeText.Replace(".NET 10", ".NET 11")
+            $readmeText = $readmeText.Replace("https://github.com/KOKI-Launcher/KOKI-Launcher", "https://github.com/chakib5113-coder/kokiclient")
+            [System.IO.File]::WriteAllText($readme, $readmeText, [System.Text.UTF8Encoding]::new($false))
+          }
+
+          "KOKI_SOURCE_ROOT=$root" >> $env:GITHUB_ENV
+
+      - name: Build the bundled Fabric client mod
+        shell: pwsh
+        run: |
+          $modRoot = Join-Path $env:KOKI_SOURCE_ROOT "KokiClientMod"
+          Push-Location $modRoot
+          try {
+            gradle build --no-daemon
+            if ($LASTEXITCODE -ne 0) { throw "Fabric mod build failed." }
+          } finally {
+            Pop-Location
+          }
+
+          $properties = Get-Content -LiteralPath (Join-Path $modRoot "gradle.properties") -Raw
+          $mcVersion = [regex]::Match($properties, '(?m)^minecraft_version=(.+)$').Groups[1].Value.Trim()
+          $modVersion = [regex]::Match($properties, '(?m)^mod_version=(.+)$').Groups[1].Value.Trim()
+          if (-not $mcVersion -or -not $modVersion) { throw "Minecraft or mod version is missing." }
+
+          $jar = Get-ChildItem -LiteralPath (Join-Path $modRoot "build\libs") -Filter "koki-client-$modVersion.jar" | Select-Object -First 1
+          if (-not $jar) { throw "The expected KOKI Fabric mod JAR was not produced." }
+
+          $mods = Join-Path $env:KOKI_SOURCE_ROOT "kokiclient\Assets\Mods"
+          New-Item -ItemType Directory -Force -Path $mods | Out-Null
+          Copy-Item -LiteralPath $jar.FullName -Destination (Join-Path $mods "koki-client-$mcVersion.jar") -Force
+
+      - name: Publish launcher and compile installer
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:KOKI_SOURCE_ROOT "kokiclient\build.ps1"
+          & pwsh -NoProfile -File $build -Configuration Release -CreateInstaller $true
+          if ($LASTEXITCODE -ne 0) { throw "Launcher publish or installer compilation failed." }
+
+          $publish = Join-Path $env:KOKI_SOURCE_ROOT "kokiclient\publish"
+          $setup = Join-Path $publish "KOKI-Launcher-Setup-1.0.0.exe"
+          $portableRoot = Join-Path $publish "win-x64"
+          if (-not (Test-Path -LiteralPath $setup)) { throw "Installer EXE was not created." }
+          if (-not (Test-Path -LiteralPath (Join-Path $portableRoot "KOKI Launcher.exe"))) { throw "Portable launcher EXE was not created." }
+
+          $portable = Join-Path $publish "KOKI-Launcher-Portable-1.0.0-win-x64.zip"
+          Compress-Archive -Path (Join-Path $portableRoot "*") -DestinationPath $portable -CompressionLevel Optimal -Force
+
+          $out = Join-Path $env:RUNNER_TEMP "KOKI-Release"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item $setup $out
+          Copy-Item $portable $out
+
+      - name: Upload built Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: KOKI-Launcher-Windows-x64
+          path: |
+            ${{ runner.temp }}\KOKI-Release\KOKI-Launcher-Setup-1.0.0.exe
+            ${{ runner.temp }}\KOKI-Release\KOKI-Launcher-Portable-1.0.0-win-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download Windows packages
+        uses: actions/download-artifact@v4
+        with:
+          name: KOKI-Launcher-Windows-x64
+          path: release
+
+      - name: Create checksums and publish GitHub Beta release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum KOKI-Launcher-Setup-1.0.0.exe KOKI-Launcher-Portable-1.0.0-win-x64.zip > SHA256SUMS.txt
+          cd ..
+          printf '%s\n' \
+            'KOKI Launcher 1.0.0 Beta 1' \
+            '' \
+            '- Windows x64 installer and portable package.' \
+            '- Includes the KOKI Client Fabric mod built from the uploaded source.' \
+            '- Per-user installation; no administrator rights required.' \
+            '- Uninstall does not delete user profiles, worlds, settings, or logs.' \
+            '' \
+            'Beta notice: unsigned build; manual Minecraft gameplay QA is pending. Windows SmartScreen may warn. Verify SHA256SUMS.txt. Do not disable SmartScreen or Smart App Control.' \
+            > release-notes.md
+
+          tag="v1.0.0-beta.1"
+          if gh release view "$tag" --repo chakib5113-coder/kokiclient >/dev/null 2>&1; then
+            gh release upload "$tag" release/KOKI-Launcher-Setup-1.0.0.exe release/KOKI-Launcher-Portable-1.0.0-win-x64.zip release/SHA256SUMS.txt --clobber --repo chakib5113-coder/kokiclient
+            gh release edit "$tag" --title "KOKI Launcher 1.0.0 Beta 1" --notes-file release-notes.md --prerelease --repo chakib5113-coder/kokiclient
+          else
+            gh release create "$tag" release/KOKI-Launcher-Setup-1.0.0.exe release/KOKI-Launcher-Portable-1.0.0-win-x64.zip release/SHA256SUMS.txt --title "KOKI Launcher 1.0.0 Beta 1" --notes-file release-notes.md --prerelease --target main --repo chakib5113-coder/kokiclient
+          fi
+
+      - name: Update website metadata after successful build
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, re
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path.cwd()
+          installer = root / "release" / "KOKI-Launcher-Setup-1.0.0.exe"
+          portable = root / "release" / "KOKI-Launcher-Portable-1.0.0-win-x64.zip"
+          if not installer.is_file() or not portable.is_file():
+              raise SystemExit("Release assets are missing.")
+
+          digest = hashlib.sha256(installer.read_bytes()).hexdigest()
+          size = f"{installer.stat().st_size / (1024 * 1024):.2f} MB"
+          date = datetime.now(timezone.utc).date().isoformat()
+          tag = "v1.0.0-beta.1"
+          url = f"https://github.com/chakib5113-coder/kokiclient/releases/download/{tag}/{installer.name}"
+
+          manifest_path = root / "downloads.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          manifest["channel"] = "public-beta"
+          manifest["latestVersion"] = "1.0.0-beta.1"
+          manifest["releaseDate"] = date
+          manifest["platforms"]["windows"]["releases"] = [{
+              "version": "1.0.0-beta.1",
+              "status": "released",
+              "url": url,
+              "file": installer.name,
+              "fileSize": size,
+              "sha256": digest,
+              "architecture": "x64",
+              "releaseDate": date,
+              "notes": "Unsigned beta. Manual Minecraft gameplay QA is pending. Verify SHA-256 and do not disable Windows protections."
+          }]
+          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          index_path = root / "index.html"
+          html = index_path.read_text(encoding="utf-8")
+          replacements = {
+              "NATIVE BUILD · .NET 10": "KOKI LAUNCHER · .NET 11",
+              "بناء Native 3.1 جاهز داخليًا · التوقيع قيد الإكمال": "نسخة Beta 1.0.0 · غير موقّعة رقميًا",
+              "Native 3.1 internal build ready · signing in progress": "Public Beta 1.0.0 · unsigned",
+              "KOKI Native 3.1.0-preview.1 · نسخة اختبار داخلية": "KOKI Launcher 1.0.0-beta.1 · نسخة Beta",
+              "KOKI Native 2.1.0-preview.1 · Internal test build": "KOKI Launcher 1.0.0-beta.1 · Public Beta",
+              "· .NET 10</a>": "· .NET 11</a>",
+              "التثبيت غير متاح الآن": "تنزيل نسخة Beta",
+              "Installer not available yet": "Download Beta",
+              "إصدار عام بعد الاختبار والتوقيع": "نسخة Beta عامة؛ الإصدار المستقر بعد الاختبار والتوقيع",
+              "Public release only after QA and signing": "Public beta now; stable release after QA and signing",
+              "الموقع متاح دون رسوم. اللانشر قيد الاختبار الداخلي، ولا يوجد تنزيل عام متاح حاليًا.": "KOKI مجاني. هذه نسخة Beta غير موقّعة وقد تظهر تحذيرات Windows.",
+              "The website is free. The launcher is in internal testing, and no public installer is available yet.": "KOKI is free. This public beta is unsigned and Windows may show a security warning.",
+              "يوجد بناء داخلي KOKI Native 3.1.0-preview.1، لكن لم يكتمل الاختبار اليدوي والتوقيع. زر التحميل العام مغلق حاليًا.": "نزّل KOKI Launcher 1.0.0 Beta واتبع خطوات التثبيت. هذه نسخة غير موقّعة.",
+              "An internal KOKI Native 2.1.0-preview.1 build exists, but manual QA and trusted signing are not complete. Public downloads are disabled for now.": "Download KOKI Launcher 1.0.0 Beta and follow the installer. This build is unsigned.",
+              "خرج بناء داخلي يحتوي KOKI.Launcher.exe ذاتي الاحتواء، لكنه غير موقّع وليس مثبتًا عامًا. لن نطلب تعطيل Smart App Control لتشغيله.": "المثبت ذاتي الاحتواء وغير موقّع؛ قد تظهر رسالة SmartScreen. لا تعطّل حماية Windows.",
+              "The internal build contains a self-contained KOKI.Launcher.exe, but it is unsigned and not a public installer. We will never ask you to disable Smart App Control to run it.": "The installer is self-contained and unsigned; SmartScreen may warn you. Do not disable Windows protections."
+          }
+          for old, new in replacements.items():
+              html = html.replace(old, new)
+
+          if 'id="hashValue"' not in html:
+              marker = '   </article>'
+              insert = '    <div class="hash"><b>SHA-256 · Installer</b><span id="hashValue"></span></div>\n'
+              if marker not in html:
+                  raise SystemExit("Could not locate download card to show SHA-256.")
+              html = html.replace(marker, insert + marker, 1)
+
+          notice_ar = "هذه نسخة Beta بُنيت تلقائيًا على Windows. لم يكتمل اختبار اللعب اليدوي، والملف غير موقّع. تحقّق من SHA-256 ولا تعطّل حماية Windows."
+          notice_en = "This Beta was built automatically on Windows. Manual Minecraft gameplay QA is pending and the package is unsigned. Verify SHA-256; do not disable Windows protections."
+          html, count = re.subn(
+              r'(<p class="notice" id="downloadNotice" data-ar=")[^"]*(" data-en=")[^"]*(">).*?(</p>)',
+              lambda m: m.group(1) + notice_ar + m.group(2) + notice_en + m.group(3) + m.group(4),
+              html, count=1, flags=re.S
+          )
+          if count != 1:
+              raise SystemExit("Could not update the bilingual download notice.")
+
+          html = html.replace(
+              "if(r.sha256)document.getElementById('hashValue').textContent=r.sha256;",
+              "if(r.sha256){const h=document.getElementById('hashValue');if(h)h.textContent=r.sha256;}"
+          )
+          html = html.replace(
+              "if(r.fileSize)document.getElementById('packageInfo').textContent=(lang==='ar'?'حزمة ZIP · ':'ZIP package · ')+r.fileSize;",
+              "if(r.fileSize){const p=document.getElementById('packageInfo');if(p)p.textContent=(lang==='ar'?'الإصدار ':'Version ')+(r.version||data.latestVersion)+' · '+r.fileSize;}"
+          )
+          index_path.write_text(html, encoding="utf-8")
+          PY
+
+      - name: Commit website release data
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.json index.html
+          git commit -m "Publish KOKI Launcher 1.0.0 Beta download"
+          git push origin HEAD:main
+
+      - name: Prepare Pages without source ZIP
+        shell: bash
+        run: |
+          rm -rf site
+          mkdir -p site/assets
+          cp index.html 404.html robots.txt downloads.json site/
+          cp -R assets/. site/assets/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy updated KOKI site
+        id: deployment
+        uses: actions/deploy-pages@v4
