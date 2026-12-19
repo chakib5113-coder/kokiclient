@@ -1,21 +1,21 @@
 {
   "product": "KOKI CLIENT",
-  "channel": "native-rebuild",
-  "latestVersion": "3.1.0-preview.1",
-  "releaseDate": null,
+  "channel": "uploaded-zip",
+  "latestVersion": "uploaded-zip",
+  "releaseDate": "2026-12-19",
   "platforms": {
     "windows": {
       "releases": [
         {
-          "version": "3.1.0-preview.1",
-          "status": "preparing",
-          "url": null,
-          "file": null,
-          "fileSize": null,
+          "version": "uploaded-zip",
+          "status": "released",
+          "url": "https://raw.githubusercontent.com/chakib5113-coder/kokiclient/main/incoming/KokiClient.zip",
+          "file": "KokiClient.zip",
+          "fileSize": "1.19 MB",
           "sha256": null,
           "architecture": "x64",
-          "releaseDate": null,
-          "notes": "Native C# / WPF / .NET 10 UI refresh with navigation pages, profile cards, 3D skin preview, local server favorites, Modrinth browser and installed mod manager. Internal build only; manual Windows runtime QA and trusted signing are not complete. Public download remains disabled."
+          "releaseDate": "2026-12-19",
+          "notes": "The original ZIP archive uploaded by the project owner. Shared as-is; it is an archive, not a verified Windows installer."
         }
       ]
     }
