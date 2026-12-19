@@ -112,7 +112,7 @@ jobs:
         shell: pwsh
         run: |
           $build = Join-Path $env:KOKI_SOURCE_ROOT "kokiclient\build.ps1"
-          & pwsh -NoProfile -File $build -Configuration Release -CreateInstaller:$true
+          & $build -Configuration Release -CreateInstaller:$true
           if ($LASTEXITCODE -ne 0) { throw "Launcher publish or installer compilation failed." }
 
           $publish = Join-Path $env:KOKI_SOURCE_ROOT "kokiclient\publish"
