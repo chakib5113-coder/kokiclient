@@ -1,0 +1,1 @@
+Upload the completed archive as incoming/KokiClient.zip. The public Pages deployment excludes this folder. Uploading here makes the source archive visible in this public GitHub repository and starts the Windows Beta build workflow.
