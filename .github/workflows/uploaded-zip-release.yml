@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "incoming/KokiClient.zip"
+      - ".github/workflows/uploaded-zip-release.yml"
   workflow_dispatch:
 
 permissions:
